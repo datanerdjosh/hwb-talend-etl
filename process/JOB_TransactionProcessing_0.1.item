@@ -1,0 +1,318 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmi:XMI xmi:version="2.0" 
+    xmlns:xmi="http://www.omg.org/XMI" 
+    xmlns:TalendFile="http://www.talend.org/TalendFile"
+    xmlns:TalendProperties="http://www.talend.org/properties">
+  
+  <TalendFile:ProcessType xmi:id="_JOB_TransactionProcessing" 
+      defaultContext="DEV"
+      jobType="Standard">
+    
+    <context xmi:id="_ctx_DEV" name="DEV" confirmationNeeded="false">
+      <contextParameter xmi:id="_ctx_DEV_p1" name="db_host" type="String" value="dev-oracle-banking.internal"/>
+      <contextParameter xmi:id="_ctx_DEV_p2" name="db_port" type="String" value="1521"/>
+      <contextParameter xmi:id="_ctx_DEV_p3" name="db_schema" type="String" value="CORE_BANKING_DEV"/>
+      <contextParameter xmi:id="_ctx_DEV_p4" name="db_user" type="String" value="etl_reader"/>
+      <contextParameter xmi:id="_ctx_DEV_p5" name="db_password" type="Password" value="enc:ZGV2X3Bhc3N3b3JkXzEyMw=="/>
+      <contextParameter xmi:id="_ctx_DEV_p6" name="dwh_host" type="String" value="dev-dwh-postgres.internal"/>
+      <contextParameter xmi:id="_ctx_DEV_p7" name="dwh_schema" type="String" value="banking_dwh_dev"/>
+      <contextParameter xmi:id="_ctx_DEV_p8" name="batch_date" type="Date" value=""/>
+      <contextParameter xmi:id="_ctx_DEV_p9" name="batch_size" type="int" value="10000"/>
+      <contextParameter xmi:id="_ctx_DEV_p10" name="parallel_threads" type="int" value="4"/>
+      <contextParameter xmi:id="_ctx_DEV_p11" name="fraud_score_threshold" type="double" value="0.75"/>
+      <contextParameter xmi:id="_ctx_DEV_p12" name="large_txn_threshold" type="double" value="10000.00"/>
+      <contextParameter xmi:id="_ctx_DEV_p13" name="ctr_threshold" type="double" value="10000.00"/>
+    </context>
+    
+    <context xmi:id="_ctx_PROD" name="PROD" confirmationNeeded="true">
+      <contextParameter xmi:id="_ctx_PROD_p1" name="db_host" type="String" value="prod-oracle-banking.internal"/>
+      <contextParameter xmi:id="_ctx_PROD_p2" name="db_port" type="String" value="1521"/>
+      <contextParameter xmi:id="_ctx_PROD_p3" name="db_schema" type="String" value="CORE_BANKING"/>
+      <contextParameter xmi:id="_ctx_PROD_p4" name="db_user" type="String" value="etl_reader_prod"/>
+      <contextParameter xmi:id="_ctx_PROD_p5" name="db_password" type="Password" value="enc:cHJvZF9wYXNzd29yZF83ODk="/>
+      <contextParameter xmi:id="_ctx_PROD_p6" name="dwh_host" type="String" value="prod-dwh-postgres.internal"/>
+      <contextParameter xmi:id="_ctx_PROD_p7" name="dwh_schema" type="String" value="banking_dwh"/>
+      <contextParameter xmi:id="_ctx_PROD_p8" name="batch_date" type="Date" value=""/>
+      <contextParameter xmi:id="_ctx_PROD_p9" name="batch_size" type="int" value="50000"/>
+      <contextParameter xmi:id="_ctx_PROD_p10" name="parallel_threads" type="int" value="8"/>
+      <contextParameter xmi:id="_ctx_PROD_p11" name="fraud_score_threshold" type="double" value="0.80"/>
+      <contextParameter xmi:id="_ctx_PROD_p12" name="large_txn_threshold" type="double" value="10000.00"/>
+      <contextParameter xmi:id="_ctx_PROD_p13" name="ctr_threshold" type="double" value="10000.00"/>
+    </context>
+
+    <!-- Component: tOracleConnection - Source Database Connection -->
+    <node xmi:id="_comp_tOracleConnection_1" 
+          componentName="tOracleConnection" 
+          componentVersion="0.102"
+          posX="64" posY="64">
+      <elementParameter xmi:id="_ep_conn_1" name="UNIQUE_NAME" field="TEXT" value="&quot;tOracleConnection_CoreBanking&quot;"/>
+      <elementParameter xmi:id="_ep_conn_2" name="HOST" field="TEXT" value="context.db_host"/>
+      <elementParameter xmi:id="_ep_conn_3" name="PORT" field="TEXT" value="context.db_port"/>
+      <elementParameter xmi:id="_ep_conn_4" name="DBNAME" field="TEXT" value="context.db_schema"/>
+      <elementParameter xmi:id="_ep_conn_5" name="USER" field="TEXT" value="context.db_user"/>
+      <elementParameter xmi:id="_ep_conn_6" name="PASS" field="PASSWORD" value="context.db_password"/>
+      <elementParameter xmi:id="_ep_conn_7" name="DB_VERSION" field="CLOSED_LIST" value="ORACLE_12"/>
+    </node>
+
+    <!-- Component: tOracleInput - Extract Daily Transactions -->
+    <node xmi:id="_comp_tOracleInput_Transactions" 
+          componentName="tOracleInput" 
+          componentVersion="0.102"
+          posX="192" posY="64">
+      <elementParameter xmi:id="_ep_input_1" name="UNIQUE_NAME" field="TEXT" value="&quot;tOracleInput_Transactions&quot;"/>
+      <elementParameter xmi:id="_ep_input_2" name="USE_EXISTING_CONNECTION" field="CHECK" value="true"/>
+      <elementParameter xmi:id="_ep_input_3" name="CONNECTION" field="COMPONENT_LIST" value="tOracleConnection_CoreBanking"/>
+      <elementParameter xmi:id="_ep_input_4" name="QUERY" field="MEMO_SQL" 
+          value="&quot;SELECT &quot; +
+                 &quot;  t.TRANSACTION_ID, &quot; +
+                 &quot;  t.TRANSACTION_DATE, &quot; +
+                 &quot;  t.POSTING_DATE, &quot; +
+                 &quot;  t.VALUE_DATE, &quot; +
+                 &quot;  t.ACCOUNT_ID, &quot; +
+                 &quot;  t.TRANSACTION_TYPE, &quot; +
+                 &quot;  t.TRANSACTION_CODE, &quot; +
+                 &quot;  t.DEBIT_CREDIT_FLAG, &quot; +
+                 &quot;  t.TRANSACTION_AMOUNT, &quot; +
+                 &quot;  t.CURRENCY_CODE, &quot; +
+                 &quot;  t.EXCHANGE_RATE, &quot; +
+                 &quot;  t.ORIGINAL_AMOUNT, &quot; +
+                 &quot;  t.ORIGINAL_CURRENCY, &quot; +
+                 &quot;  t.RUNNING_BALANCE, &quot; +
+                 &quot;  t.REFERENCE_NUMBER, &quot; +
+                 &quot;  t.DESCRIPTION, &quot; +
+                 &quot;  t.MERCHANT_ID, &quot; +
+                 &quot;  t.MERCHANT_NAME, &quot; +
+                 &quot;  t.MERCHANT_CATEGORY_CODE, &quot; +
+                 &quot;  t.TERMINAL_ID, &quot; +
+                 &quot;  t.CHANNEL, &quot; +
+                 &quot;  t.COUNTERPARTY_ACCOUNT, &quot; +
+                 &quot;  t.COUNTERPARTY_BANK, &quot; +
+                 &quot;  t.COUNTERPARTY_NAME, &quot; +
+                 &quot;  t.COUNTRY_CODE, &quot; +
+                 &quot;  t.IS_INTERNATIONAL, &quot; +
+                 &quot;  t.AUTHORIZATION_CODE, &quot; +
+                 &quot;  t.BATCH_ID, &quot; +
+                 &quot;  t.STATUS, &quot; +
+                 &quot;  t.REVERSAL_FLAG, &quot; +
+                 &quot;  t.ORIGINAL_TRANSACTION_ID, &quot; +
+                 &quot;  t.CHECK_NUMBER, &quot; +
+                 &quot;  t.CREATED_TIMESTAMP, &quot; +
+                 &quot;  t.SOURCE_SYSTEM &quot; +
+                 &quot;FROM TRANSACTIONS t &quot; +
+                 &quot;WHERE t.POSTING_DATE = TO_DATE('&quot; + TalendDate.formatDate(&quot;yyyy-MM-dd&quot;, context.batch_date) + &quot;', 'YYYY-MM-DD') &quot; +
+                 &quot;  AND t.STATUS IN ('COMPLETED', 'PENDING') &quot; +
+                 &quot;ORDER BY t.TRANSACTION_ID&quot;"/>
+      <metadata xmi:id="_meta_input_txn" name="tOracleInput_Transactions" connector="FLOW">
+        <column xmi:id="_col_1" name="TRANSACTION_ID" type="id_String" length="30" nullable="false" key="true"/>
+        <column xmi:id="_col_2" name="TRANSACTION_DATE" type="id_Date" pattern="yyyy-MM-dd HH:mm:ss" nullable="false"/>
+        <column xmi:id="_col_3" name="POSTING_DATE" type="id_Date" pattern="yyyy-MM-dd" nullable="false"/>
+        <column xmi:id="_col_4" name="VALUE_DATE" type="id_Date" pattern="yyyy-MM-dd" nullable="true"/>
+        <column xmi:id="_col_5" name="ACCOUNT_ID" type="id_String" length="20" nullable="false"/>
+        <column xmi:id="_col_6" name="TRANSACTION_TYPE" type="id_String" length="30" nullable="false"/>
+        <column xmi:id="_col_7" name="TRANSACTION_CODE" type="id_String" length="10" nullable="false"/>
+        <column xmi:id="_col_8" name="DEBIT_CREDIT_FLAG" type="id_String" length="1" nullable="false"/>
+        <column xmi:id="_col_9" name="TRANSACTION_AMOUNT" type="id_BigDecimal" precision="18" scale="2" nullable="false"/>
+        <column xmi:id="_col_10" name="CURRENCY_CODE" type="id_String" length="3" nullable="false"/>
+        <column xmi:id="_col_11" name="EXCHANGE_RATE" type="id_BigDecimal" precision="18" scale="6" nullable="true"/>
+        <column xmi:id="_col_12" name="ORIGINAL_AMOUNT" type="id_BigDecimal" precision="18" scale="2" nullable="true"/>
+        <column xmi:id="_col_13" name="ORIGINAL_CURRENCY" type="id_String" length="3" nullable="true"/>
+        <column xmi:id="_col_14" name="RUNNING_BALANCE" type="id_BigDecimal" precision="18" scale="2" nullable="true"/>
+        <column xmi:id="_col_15" name="REFERENCE_NUMBER" type="id_String" length="50" nullable="true"/>
+        <column xmi:id="_col_16" name="DESCRIPTION" type="id_String" length="500" nullable="true"/>
+        <column xmi:id="_col_17" name="MERCHANT_ID" type="id_String" length="30" nullable="true"/>
+        <column xmi:id="_col_18" name="MERCHANT_NAME" type="id_String" length="200" nullable="true"/>
+        <column xmi:id="_col_19" name="MERCHANT_CATEGORY_CODE" type="id_String" length="4" nullable="true"/>
+        <column xmi:id="_col_20" name="TERMINAL_ID" type="id_String" length="20" nullable="true"/>
+        <column xmi:id="_col_21" name="CHANNEL" type="id_String" length="20" nullable="true"/>
+        <column xmi:id="_col_22" name="COUNTERPARTY_ACCOUNT" type="id_String" length="30" nullable="true"/>
+        <column xmi:id="_col_23" name="COUNTERPARTY_BANK" type="id_String" length="50" nullable="true"/>
+        <column xmi:id="_col_24" name="COUNTERPARTY_NAME" type="id_String" length="200" nullable="true"/>
+        <column xmi:id="_col_25" name="COUNTRY_CODE" type="id_String" length="3" nullable="true"/>
+        <column xmi:id="_col_26" name="IS_INTERNATIONAL" type="id_String" length="1" nullable="true"/>
+        <column xmi:id="_col_27" name="AUTHORIZATION_CODE" type="id_String" length="20" nullable="true"/>
+        <column xmi:id="_col_28" name="BATCH_ID" type="id_String" length="30" nullable="true"/>
+        <column xmi:id="_col_29" name="STATUS" type="id_String" length="20" nullable="false"/>
+        <column xmi:id="_col_30" name="REVERSAL_FLAG" type="id_String" length="1" nullable="true"/>
+        <column xmi:id="_col_31" name="ORIGINAL_TRANSACTION_ID" type="id_String" length="30" nullable="true"/>
+        <column xmi:id="_col_32" name="CHECK_NUMBER" type="id_String" length="20" nullable="true"/>
+        <column xmi:id="_col_33" name="CREATED_TIMESTAMP" type="id_Date" pattern="yyyy-MM-dd HH:mm:ss" nullable="false"/>
+        <column xmi:id="_col_34" name="SOURCE_SYSTEM" type="id_String" length="50" nullable="false"/>
+      </metadata>
+    </node>
+
+    <!-- Component: tMap - Transaction Enrichment and Classification -->
+    <node xmi:id="_comp_tMap_Transform" 
+          componentName="tMap" 
+          componentVersion="0.102"
+          posX="352" posY="64">
+      <elementParameter xmi:id="_ep_tmap_1" name="UNIQUE_NAME" field="TEXT" value="&quot;tMap_TransactionEnrich&quot;"/>
+      <nodeData xmi:type="TalendFile:MapperData" xmi:id="_mapper_data">
+        <inputTables xmi:id="_input_table_1" name="txn_source">
+          <mapperTableEntries xmi:id="_entry_1" name="TRANSACTION_ID" expression="row1.TRANSACTION_ID"/>
+          <mapperTableEntries xmi:id="_entry_2" name="transaction_category" 
+              expression="BankingRoutines.categorizeTransaction(row1.TRANSACTION_TYPE, row1.MERCHANT_CATEGORY_CODE)"/>
+          <mapperTableEntries xmi:id="_entry_3" name="is_large_transaction"
+              expression="row1.TRANSACTION_AMOUNT.compareTo(new java.math.BigDecimal(context.large_txn_threshold)) >= 0"/>
+          <mapperTableEntries xmi:id="_entry_4" name="requires_ctr"
+              expression="row1.TRANSACTION_AMOUNT.compareTo(new java.math.BigDecimal(context.ctr_threshold)) >= 0 &amp;&amp; &quot;CASH&quot;.equals(row1.TRANSACTION_TYPE)"/>
+          <mapperTableEntries xmi:id="_entry_5" name="day_of_week"
+              expression="TalendDate.formatDate(&quot;EEEE&quot;, row1.TRANSACTION_DATE)"/>
+          <mapperTableEntries xmi:id="_entry_6" name="hour_of_day"
+              expression="Integer.parseInt(TalendDate.formatDate(&quot;HH&quot;, row1.TRANSACTION_DATE))"/>
+          <mapperTableEntries xmi:id="_entry_7" name="is_weekend"
+              expression="TalendDate.formatDate(&quot;u&quot;, row1.TRANSACTION_DATE).compareTo(&quot;5&quot;) > 0"/>
+          <mapperTableEntries xmi:id="_entry_8" name="amount_usd"
+              expression="row1.ORIGINAL_AMOUNT != null ? row1.ORIGINAL_AMOUNT.multiply(row1.EXCHANGE_RATE != null ? row1.EXCHANGE_RATE : java.math.BigDecimal.ONE) : row1.TRANSACTION_AMOUNT"/>
+          <mapperTableEntries xmi:id="_entry_9" name="mcc_category"
+              expression="BankingRoutines.getMCCCategory(row1.MERCHANT_CATEGORY_CODE)"/>
+        </inputTables>
+        <inputTables xmi:id="_input_table_2" name="account_lookup" lookupMode="LOAD_ONCE" matchingMode="UNIQUE_MATCH">
+          <mapperTableEntries xmi:id="_lkp_1" name="ACCOUNT_ID" expression="row2.ACCOUNT_ID"/>
+          <mapperTableEntries xmi:id="_lkp_2" name="CUSTOMER_ID" expression="row2.CUSTOMER_ID"/>
+          <mapperTableEntries xmi:id="_lkp_3" name="ACCOUNT_TYPE" expression="row2.ACCOUNT_TYPE"/>
+          <mapperTableEntries xmi:id="_lkp_4" name="RISK_RATING" expression="row2.RISK_RATING"/>
+        </inputTables>
+        <outputTables xmi:id="_output_fact" name="fact_transactions">
+          <mapperTableEntries xmi:id="_out_1" name="transaction_sk" expression="Numeric.sequence(&quot;txn_seq&quot;, 1, 1)"/>
+          <mapperTableEntries xmi:id="_out_2" name="transaction_id" expression="row1.TRANSACTION_ID"/>
+          <mapperTableEntries xmi:id="_out_3" name="transaction_date" expression="row1.TRANSACTION_DATE"/>
+          <mapperTableEntries xmi:id="_out_4" name="date_sk" expression="Integer.parseInt(TalendDate.formatDate(&quot;yyyyMMdd&quot;, row1.POSTING_DATE))"/>
+          <mapperTableEntries xmi:id="_out_5" name="time_sk" expression="Integer.parseInt(TalendDate.formatDate(&quot;HHmmss&quot;, row1.TRANSACTION_DATE))"/>
+          <mapperTableEntries xmi:id="_out_6" name="account_id" expression="row1.ACCOUNT_ID"/>
+          <mapperTableEntries xmi:id="_out_7" name="customer_id" expression="account_lookup.CUSTOMER_ID"/>
+          <mapperTableEntries xmi:id="_out_8" name="transaction_type" expression="row1.TRANSACTION_TYPE"/>
+          <mapperTableEntries xmi:id="_out_9" name="transaction_category" expression="txn_source.transaction_category"/>
+          <mapperTableEntries xmi:id="_out_10" name="debit_credit_flag" expression="row1.DEBIT_CREDIT_FLAG"/>
+          <mapperTableEntries xmi:id="_out_11" name="amount" expression="row1.TRANSACTION_AMOUNT"/>
+          <mapperTableEntries xmi:id="_out_12" name="amount_usd" expression="txn_source.amount_usd"/>
+          <mapperTableEntries xmi:id="_out_13" name="currency_code" expression="row1.CURRENCY_CODE"/>
+          <mapperTableEntries xmi:id="_out_14" name="running_balance" expression="row1.RUNNING_BALANCE"/>
+          <mapperTableEntries xmi:id="_out_15" name="merchant_name" expression="row1.MERCHANT_NAME"/>
+          <mapperTableEntries xmi:id="_out_16" name="mcc" expression="row1.MERCHANT_CATEGORY_CODE"/>
+          <mapperTableEntries xmi:id="_out_17" name="mcc_category" expression="txn_source.mcc_category"/>
+          <mapperTableEntries xmi:id="_out_18" name="channel" expression="row1.CHANNEL"/>
+          <mapperTableEntries xmi:id="_out_19" name="country_code" expression="row1.COUNTRY_CODE"/>
+          <mapperTableEntries xmi:id="_out_20" name="is_international" expression="&quot;Y&quot;.equals(row1.IS_INTERNATIONAL)"/>
+          <mapperTableEntries xmi:id="_out_21" name="is_large_transaction" expression="txn_source.is_large_transaction"/>
+          <mapperTableEntries xmi:id="_out_22" name="requires_ctr" expression="txn_source.requires_ctr"/>
+          <mapperTableEntries xmi:id="_out_23" name="is_weekend" expression="txn_source.is_weekend"/>
+          <mapperTableEntries xmi:id="_out_24" name="hour_of_day" expression="txn_source.hour_of_day"/>
+          <mapperTableEntries xmi:id="_out_25" name="status" expression="row1.STATUS"/>
+          <mapperTableEntries xmi:id="_out_26" name="is_reversal" expression="&quot;Y&quot;.equals(row1.REVERSAL_FLAG)"/>
+          <mapperTableEntries xmi:id="_out_27" name="source_system" expression="row1.SOURCE_SYSTEM"/>
+          <mapperTableEntries xmi:id="_out_28" name="etl_batch_id" expression="TalendDate.formatDate(&quot;yyyyMMdd&quot;, context.batch_date) + &quot;_TXN&quot;"/>
+          <mapperTableEntries xmi:id="_out_29" name="etl_load_timestamp" expression="TalendDate.getCurrentDate()"/>
+        </outputTables>
+        <outputTables xmi:id="_output_ctr" name="ctr_flagged_transactions" 
+            filterOutGoingConnections="requires_ctr == true">
+          <mapperTableEntries xmi:id="_ctr_1" name="transaction_id" expression="row1.TRANSACTION_ID"/>
+          <mapperTableEntries xmi:id="_ctr_2" name="account_id" expression="row1.ACCOUNT_ID"/>
+          <mapperTableEntries xmi:id="_ctr_3" name="customer_id" expression="account_lookup.CUSTOMER_ID"/>
+          <mapperTableEntries xmi:id="_ctr_4" name="transaction_amount" expression="row1.TRANSACTION_AMOUNT"/>
+          <mapperTableEntries xmi:id="_ctr_5" name="transaction_date" expression="row1.TRANSACTION_DATE"/>
+          <mapperTableEntries xmi:id="_ctr_6" name="ctr_flag_timestamp" expression="TalendDate.getCurrentDate()"/>
+        </outputTables>
+      </nodeData>
+    </node>
+
+    <!-- Component: tOracleInput - Account Lookup -->
+    <node xmi:id="_comp_tOracleInput_Accounts" 
+          componentName="tOracleInput" 
+          componentVersion="0.102"
+          posX="352" posY="160">
+      <elementParameter xmi:id="_ep_acct_1" name="UNIQUE_NAME" field="TEXT" value="&quot;tOracleInput_Accounts&quot;"/>
+      <elementParameter xmi:id="_ep_acct_2" name="USE_EXISTING_CONNECTION" field="CHECK" value="true"/>
+      <elementParameter xmi:id="_ep_acct_3" name="CONNECTION" field="COMPONENT_LIST" value="tOracleConnection_CoreBanking"/>
+      <elementParameter xmi:id="_ep_acct_4" name="QUERY" field="MEMO_SQL" 
+          value="&quot;SELECT ACCOUNT_ID, CUSTOMER_ID, ACCOUNT_TYPE, RISK_RATING FROM ACCOUNTS WHERE STATUS = 'ACTIVE'&quot;"/>
+    </node>
+
+    <!-- Component: tPostgresqlOutput - Load Fact Transactions -->
+    <node xmi:id="_comp_tPostgresqlOutput_Fact" 
+          componentName="tPostgresqlOutput" 
+          componentVersion="0.102"
+          posX="512" posY="64">
+      <elementParameter xmi:id="_ep_out_1" name="UNIQUE_NAME" field="TEXT" value="&quot;tPostgresqlOutput_FactTransactions&quot;"/>
+      <elementParameter xmi:id="_ep_out_2" name="HOST" field="TEXT" value="context.dwh_host"/>
+      <elementParameter xmi:id="_ep_out_3" name="TABLE" field="TEXT" value="&quot;fact_transactions&quot;"/>
+      <elementParameter xmi:id="_ep_out_4" name="DATA_ACTION" field="CLOSED_LIST" value="INSERT"/>
+      <elementParameter xmi:id="_ep_out_5" name="USE_BATCH_SIZE" field="CHECK" value="true"/>
+      <elementParameter xmi:id="_ep_out_6" name="BATCH_SIZE" field="TEXT" value="context.batch_size"/>
+      <elementParameter xmi:id="_ep_out_7" name="COMMIT_EVERY" field="TEXT" value="100000"/>
+    </node>
+
+    <!-- Component: tPostgresqlOutput - Load CTR Queue -->
+    <node xmi:id="_comp_tPostgresqlOutput_CTR" 
+          componentName="tPostgresqlOutput" 
+          componentVersion="0.102"
+          posX="512" posY="256">
+      <elementParameter xmi:id="_ep_ctr_1" name="UNIQUE_NAME" field="TEXT" value="&quot;tPostgresqlOutput_CTRQueue&quot;"/>
+      <elementParameter xmi:id="_ep_ctr_2" name="HOST" field="TEXT" value="context.dwh_host"/>
+      <elementParameter xmi:id="_ep_ctr_3" name="TABLE" field="TEXT" value="&quot;ctr_reporting_queue&quot;"/>
+      <elementParameter xmi:id="_ep_ctr_4" name="DATA_ACTION" field="CLOSED_LIST" value="INSERT"/>
+    </node>
+
+    <!-- Component: tAggregateRow - Daily Aggregations -->
+    <node xmi:id="_comp_tAggregateRow" 
+          componentName="tAggregateRow" 
+          componentVersion="0.102"
+          posX="640" posY="64">
+      <elementParameter xmi:id="_ep_agg_1" name="UNIQUE_NAME" field="TEXT" value="&quot;tAggregateRow_DailySummary&quot;"/>
+      <elementParameter xmi:id="_ep_agg_2" name="GROUP_BY" field="TABLE">
+        <elementParameter name="INPUT_COLUMN" value="account_id"/>
+        <elementParameter name="INPUT_COLUMN" value="date_sk"/>
+        <elementParameter name="INPUT_COLUMN" value="transaction_type"/>
+      </elementParameter>
+      <elementParameter xmi:id="_ep_agg_3" name="OPERATIONS" field="TABLE">
+        <elementParameter name="OUTPUT_COLUMN" value="total_amount"/>
+        <elementParameter name="FUNCTION" value="sum"/>
+        <elementParameter name="INPUT_COLUMN" value="amount"/>
+        <elementParameter name="OUTPUT_COLUMN" value="transaction_count"/>
+        <elementParameter name="FUNCTION" value="count"/>
+        <elementParameter name="INPUT_COLUMN" value="transaction_id"/>
+        <elementParameter name="OUTPUT_COLUMN" value="avg_amount"/>
+        <elementParameter name="FUNCTION" value="avg"/>
+        <elementParameter name="INPUT_COLUMN" value="amount"/>
+        <elementParameter name="OUTPUT_COLUMN" value="max_amount"/>
+        <elementParameter name="FUNCTION" value="max"/>
+        <elementParameter name="INPUT_COLUMN" value="amount"/>
+      </elementParameter>
+    </node>
+
+    <!-- Connections -->
+    <connection xmi:id="_conn_1" connectorName="ON_COMPONENT_OK" source="_comp_tOracleConnection_1" target="_comp_tOracleInput_Transactions"/>
+    <connection xmi:id="_conn_2" connectorName="FLOW" label="transactions" source="_comp_tOracleInput_Transactions" target="_comp_tMap_Transform"/>
+    <connection xmi:id="_conn_3" connectorName="FLOW" label="accounts" source="_comp_tOracleInput_Accounts" target="_comp_tMap_Transform"/>
+    <connection xmi:id="_conn_4" connectorName="FLOW" label="fact_transactions" source="_comp_tMap_Transform" target="_comp_tPostgresqlOutput_Fact"/>
+    <connection xmi:id="_conn_5" connectorName="FLOW" label="ctr_flagged" source="_comp_tMap_Transform" target="_comp_tPostgresqlOutput_CTR"/>
+    <connection xmi:id="_conn_6" connectorName="ON_SUBJOB_OK" source="_comp_tPostgresqlOutput_Fact" target="_comp_tAggregateRow"/>
+
+    <parameters>
+      <elementParameter xmi:id="_job_param_1" name="JOB_NAME" field="TEXT" value="JOB_TransactionProcessing"/>
+      <elementParameter xmi:id="_job_param_2" name="PURPOSE" field="TEXT" value="Process daily transactions from Core Banking to DWH fact table"/>
+      <elementParameter xmi:id="_job_param_3" name="DESCRIPTION" field="TEXT" 
+          value="This job extracts completed and pending transactions for the batch date from Core Banking. Transactions are enriched with account/customer lookups, categorized by type and MCC code, and flagged for regulatory requirements (CTR for cash transactions over $10,000). Output includes fact_transactions table and CTR reporting queue. Generates daily aggregations by account for reporting dashboards."/>
+      <elementParameter xmi:id="_job_param_4" name="AUTHOR" field="TEXT" value="data-engineering-team"/>
+      <elementParameter xmi:id="_job_param_5" name="STATUS" field="TEXT" value="PROD"/>
+      <elementParameter xmi:id="_job_param_6" name="VERSION" field="TEXT" value="2.1"/>
+      <elementParameter xmi:id="_job_param_7" name="SCHEDULE" field="TEXT" value="Daily 03:00 AM EST (after JOB_CustomerOnboarding)"/>
+      <elementParameter xmi:id="_job_param_8" name="SLA" field="TEXT" value="Complete within 2 hours"/>
+      <elementParameter xmi:id="_job_param_9" name="AVG_DAILY_VOLUME" field="TEXT" value="2.5M transactions"/>
+      <routinesParameter xmi:id="_routine_1" name="BankingRoutines"/>
+      <routinesParameter xmi:id="_routine_2" name="RegulatoryRoutines"/>
+    </parameters>
+  </TalendFile:ProcessType>
+  
+  <TalendProperties:Property xmi:id="_prop_TransactionProcessing"
+      id="_JOB_TransactionProcessing"
+      label="JOB_TransactionProcessing"
+      purpose="Process daily transactions with regulatory flagging"
+      description="High-volume transaction processing with CTR flagging and aggregations"
+      author="data-engineering-team"
+      version="2.1"
+      statusCode="PROD"
+      creationDate="2024-02-01T10:00:00.000-0500"
+      modificationDate="2024-11-15T09:45:00.000-0500">
+    <item>_JOB_TransactionProcessing</item>
+  </TalendProperties:Property>
+</xmi:XMI>

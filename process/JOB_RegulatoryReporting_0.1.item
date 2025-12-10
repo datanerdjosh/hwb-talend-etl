@@ -1,0 +1,220 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmi:XMI xmi:version="2.0" 
+    xmlns:xmi="http://www.omg.org/XMI" 
+    xmlns:TalendFile="http://www.talend.org/TalendFile"
+    xmlns:TalendProperties="http://www.talend.org/properties">
+  
+  <TalendFile:ProcessType xmi:id="_JOB_RegulatoryReporting" 
+      defaultContext="DEV"
+      jobType="Standard">
+    
+    <context xmi:id="_ctx_PROD" name="PROD" confirmationNeeded="true">
+      <contextParameter name="dwh_host" type="String" value="prod-dwh-postgres.internal"/>
+      <contextParameter name="report_output_path" type="Directory" value="/data/regulatory/output"/>
+      <contextParameter name="ctr_filing_threshold" type="double" value="10000.00"/>
+      <contextParameter name="sar_lookback_days" type="int" value="90"/>
+      <contextParameter name="fincen_sftp_host" type="String" value="sftp.fincen.gov"/>
+      <contextParameter name="fincen_sftp_user" type="String" value="bank_filer_12345"/>
+      <contextParameter name="batch_date" type="Date" value=""/>
+      <contextParameter name="report_period_start" type="Date" value=""/>
+      <contextParameter name="report_period_end" type="Date" value=""/>
+    </context>
+
+    <!-- Component: tPostgresqlInput - Get CTR Reportable Transactions -->
+    <node xmi:id="_comp_tPostgresqlInput_CTR" 
+          componentName="tPostgresqlInput" 
+          componentVersion="0.102"
+          posX="64" posY="64">
+      <elementParameter xmi:id="_ep_1" name="UNIQUE_NAME" field="TEXT" value="&quot;tPostgresqlInput_CTRTransactions&quot;"/>
+      <elementParameter xmi:id="_ep_2" name="QUERY" field="MEMO_SQL" 
+          value="&quot;WITH daily_cash_totals AS ( &quot; +
+                 &quot;  SELECT &quot; +
+                 &quot;    c.customer_id, &quot; +
+                 &quot;    c.full_name, &quot; +
+                 &quot;    c.ssn_masked, &quot; +
+                 &quot;    c.date_of_birth, &quot; +
+                 &quot;    c.full_address, &quot; +
+                 &quot;    t.account_id, &quot; +
+                 &quot;    DATE(t.transaction_date) as transaction_date, &quot; +
+                 &quot;    SUM(CASE WHEN t.debit_credit_flag = 'C' THEN t.amount_usd ELSE 0 END) as cash_in, &quot; +
+                 &quot;    SUM(CASE WHEN t.debit_credit_flag = 'D' THEN t.amount_usd ELSE 0 END) as cash_out, &quot; +
+                 &quot;    COUNT(*) as txn_count, &quot; +
+                 &quot;    STRING_AGG(t.transaction_id, ',') as transaction_ids &quot; +
+                 &quot;  FROM fact_transactions t &quot; +
+                 &quot;  JOIN dim_customer c ON t.customer_id = c.customer_id AND c.is_current = true &quot; +
+                 &quot;  WHERE t.transaction_type IN ('CASH_DEPOSIT', 'CASH_WITHDRAWAL', 'CASH_ADVANCE') &quot; +
+                 &quot;    AND t.transaction_date BETWEEN '&quot; + TalendDate.formatDate(&quot;yyyy-MM-dd&quot;, context.report_period_start) + &quot;' &quot; +
+                 &quot;    AND '&quot; + TalendDate.formatDate(&quot;yyyy-MM-dd&quot;, context.report_period_end) + &quot;' &quot; +
+                 &quot;  GROUP BY c.customer_id, c.full_name, c.ssn_masked, c.date_of_birth, c.full_address, &quot; +
+                 &quot;           t.account_id, DATE(t.transaction_date) &quot; +
+                 &quot;) &quot; +
+                 &quot;SELECT * FROM daily_cash_totals &quot; +
+                 &quot;WHERE cash_in >= &quot; + context.ctr_filing_threshold + &quot; OR cash_out >= &quot; + context.ctr_filing_threshold"/>
+    </node>
+
+    <!-- Component: tMap - Format CTR Record -->
+    <node xmi:id="_comp_tMap_CTR" 
+          componentName="tMap" 
+          componentVersion="0.102"
+          posX="224" posY="64">
+      <elementParameter xmi:id="_ep_map_1" name="UNIQUE_NAME" field="TEXT" value="&quot;tMap_FormatCTR&quot;"/>
+      <nodeData xmi:type="TalendFile:MapperData" xmi:id="_mapper_ctr">
+        <outputTables xmi:id="_out_ctr" name="ctr_records">
+          <mapperTableEntries name="filing_type" expression="&quot;CTR&quot;"/>
+          <mapperTableEntries name="filing_name" expression="&quot;FinCEN Currency Transaction Report&quot;"/>
+          <mapperTableEntries name="form_version" expression="&quot;1.2&quot;"/>
+          <mapperTableEntries name="filer_id" expression="&quot;BANK12345&quot;"/>
+          <mapperTableEntries name="filer_ein" expression="&quot;12-3456789&quot;"/>
+          <mapperTableEntries name="transaction_date" expression="row1.transaction_date"/>
+          <mapperTableEntries name="subject_type" expression="&quot;INDIVIDUAL&quot;"/>
+          <mapperTableEntries name="subject_name" expression="row1.full_name"/>
+          <mapperTableEntries name="subject_ssn" expression="row1.ssn_masked"/>
+          <mapperTableEntries name="subject_dob" expression="row1.date_of_birth"/>
+          <mapperTableEntries name="subject_address" expression="row1.full_address"/>
+          <mapperTableEntries name="account_number" expression="RegulatoryRoutines.maskAccountNumber(row1.account_id)"/>
+          <mapperTableEntries name="cash_in_amount" expression="row1.cash_in"/>
+          <mapperTableEntries name="cash_out_amount" expression="row1.cash_out"/>
+          <mapperTableEntries name="total_cash_amount" expression="row1.cash_in.add(row1.cash_out)"/>
+          <mapperTableEntries name="transaction_count" expression="row1.txn_count"/>
+          <mapperTableEntries name="transaction_ids" expression="row1.transaction_ids"/>
+          <mapperTableEntries name="filing_date" expression="context.batch_date"/>
+          <mapperTableEntries name="preparer_name" expression="&quot;Automated BSA/AML System&quot;"/>
+          <mapperTableEntries name="batch_id" expression="&quot;CTR_&quot; + TalendDate.formatDate(&quot;yyyyMMdd_HHmmss&quot;, TalendDate.getCurrentDate())"/>
+        </outputTables>
+      </nodeData>
+    </node>
+
+    <!-- Component: tFileOutputXML - Generate FinCEN XML -->
+    <node xmi:id="_comp_tFileOutputXML" 
+          componentName="tAdvancedFileOutputXML" 
+          componentVersion="0.102"
+          posX="384" posY="64">
+      <elementParameter xmi:id="_ep_xml_1" name="UNIQUE_NAME" field="TEXT" value="&quot;tAdvancedFileOutputXML_CTR&quot;"/>
+      <elementParameter xmi:id="_ep_xml_2" name="FILENAME" field="TEXT" 
+          value="context.report_output_path + &quot;/CTR_&quot; + TalendDate.formatDate(&quot;yyyyMMdd&quot;, context.batch_date) + &quot;.xml&quot;"/>
+      <elementParameter xmi:id="_ep_xml_3" name="ROOT_TAG" field="TEXT" value="&quot;EFilingBatchXML&quot;"/>
+      <elementParameter xmi:id="_ep_xml_4" name="ROW_TAG" field="TEXT" value="&quot;CTRReport&quot;"/>
+      <elementParameter xmi:id="_ep_xml_5" name="ENCODING" field="CLOSED_LIST" value="UTF-8"/>
+      <elementParameter xmi:id="_ep_xml_6" name="FORMAT_DOCUMENT" field="CHECK" value="true"/>
+    </node>
+
+    <!-- SAR (Suspicious Activity Report) Generation Branch -->
+    <!-- Component: tPostgresqlInput - Get SAR Candidates -->
+    <node xmi:id="_comp_tPostgresqlInput_SAR" 
+          componentName="tPostgresqlInput" 
+          componentVersion="0.102"
+          posX="64" posY="192">
+      <elementParameter xmi:id="_ep_sar_1" name="UNIQUE_NAME" field="TEXT" value="&quot;tPostgresqlInput_SARCandidates&quot;"/>
+      <elementParameter xmi:id="_ep_sar_2" name="QUERY" field="MEMO_SQL" 
+          value="&quot;SELECT DISTINCT &quot; +
+                 &quot;  fa.alert_id, &quot; +
+                 &quot;  fa.customer_id, &quot; +
+                 &quot;  fa.account_id, &quot; +
+                 &quot;  fa.alert_type, &quot; +
+                 &quot;  fa.alert_date, &quot; +
+                 &quot;  fa.fraud_score, &quot; +
+                 &quot;  fa.alert_reason, &quot; +
+                 &quot;  fa.transaction_ids, &quot; +
+                 &quot;  fa.total_suspicious_amount, &quot; +
+                 &quot;  c.full_name, &quot; +
+                 &quot;  c.date_of_birth, &quot; +
+                 &quot;  c.full_address, &quot; +
+                 &quot;  c.ssn_masked, &quot; +
+                 &quot;  c.kyc_status, &quot; +
+                 &quot;  c.risk_rating, &quot; +
+                 &quot;  c.pep_flag, &quot; +
+                 &quot;  a.account_type, &quot; +
+                 &quot;  a.open_date, &quot; +
+                 &quot;  a.branch_id &quot; +
+                 &quot;FROM fraud_alert_queue fa &quot; +
+                 &quot;JOIN dim_customer c ON fa.customer_id = c.customer_id AND c.is_current = true &quot; +
+                 &quot;JOIN dim_account a ON fa.account_id = a.account_id AND a.is_current = true &quot; +
+                 &quot;WHERE fa.sar_filed = false &quot; +
+                 &quot;  AND fa.investigation_status = 'CONFIRMED_SUSPICIOUS' &quot; +
+                 &quot;  AND fa.alert_date >= CURRENT_DATE - INTERVAL '&quot; + context.sar_lookback_days + &quot; days' &quot; +
+                 &quot;ORDER BY fa.alert_date&quot;"/>
+    </node>
+
+    <!-- Component: tMap - Format SAR Record -->
+    <node xmi:id="_comp_tMap_SAR" 
+          componentName="tMap" 
+          componentVersion="0.102"
+          posX="224" posY="192">
+      <elementParameter xmi:id="_ep_smap_1" name="UNIQUE_NAME" field="TEXT" value="&quot;tMap_FormatSAR&quot;"/>
+      <nodeData xmi:type="TalendFile:MapperData" xmi:id="_mapper_sar">
+        <outputTables xmi:id="_out_sar" name="sar_records">
+          <mapperTableEntries name="filing_type" expression="&quot;SAR&quot;"/>
+          <mapperTableEntries name="filing_name" expression="&quot;FinCEN Suspicious Activity Report&quot;"/>
+          <mapperTableEntries name="suspicious_activity_type" expression="RegulatoryRoutines.mapAlertTypeToSARCategory(row1.alert_type)"/>
+          <mapperTableEntries name="activity_date_range_start" expression="TalendDate.addDate(row1.alert_date, &quot;dd&quot;, -30)"/>
+          <mapperTableEntries name="activity_date_range_end" expression="row1.alert_date"/>
+          <mapperTableEntries name="amount_involved" expression="row1.total_suspicious_amount"/>
+          <mapperTableEntries name="subject_name" expression="row1.full_name"/>
+          <mapperTableEntries name="subject_address" expression="row1.full_address"/>
+          <mapperTableEntries name="subject_dob" expression="row1.date_of_birth"/>
+          <mapperTableEntries name="subject_identification" expression="row1.ssn_masked"/>
+          <mapperTableEntries name="account_number" expression="RegulatoryRoutines.maskAccountNumber(row1.account_id)"/>
+          <mapperTableEntries name="account_type" expression="row1.account_type"/>
+          <mapperTableEntries name="narrative" expression="RegulatoryRoutines.generateSARNarrative(row1.alert_type, row1.alert_reason, row1.fraud_score, row1.total_suspicious_amount, row1.transaction_ids)"/>
+          <mapperTableEntries name="filing_institution" expression="&quot;First National Bank&quot;"/>
+          <mapperTableEntries name="filing_branch" expression="row1.branch_id"/>
+          <mapperTableEntries name="internal_alert_id" expression="row1.alert_id"/>
+        </outputTables>
+      </nodeData>
+    </node>
+
+    <!-- Component: tAdvancedFileOutputXML - Generate SAR XML -->
+    <node xmi:id="_comp_tFileOutputXML_SAR" 
+          componentName="tAdvancedFileOutputXML" 
+          componentVersion="0.102"
+          posX="384" posY="192">
+      <elementParameter xmi:id="_ep_sarxml_1" name="UNIQUE_NAME" field="TEXT" value="&quot;tAdvancedFileOutputXML_SAR&quot;"/>
+      <elementParameter xmi:id="_ep_sarxml_2" name="FILENAME" field="TEXT" 
+          value="context.report_output_path + &quot;/SAR_&quot; + TalendDate.formatDate(&quot;yyyyMMdd&quot;, context.batch_date) + &quot;.xml&quot;"/>
+    </node>
+
+    <!-- Component: tFTPPut - Upload to FinCEN -->
+    <node xmi:id="_comp_tFTPPut" 
+          componentName="tSFTP" 
+          componentVersion="0.102"
+          posX="544" posY="128">
+      <elementParameter xmi:id="_ep_ftp_1" name="UNIQUE_NAME" field="TEXT" value="&quot;tSFTP_FinCEN&quot;"/>
+      <elementParameter xmi:id="_ep_ftp_2" name="HOST" field="TEXT" value="context.fincen_sftp_host"/>
+      <elementParameter xmi:id="_ep_ftp_3" name="PORT" field="TEXT" value="&quot;22&quot;"/>
+      <elementParameter xmi:id="_ep_ftp_4" name="USER" field="TEXT" value="context.fincen_sftp_user"/>
+      <elementParameter xmi:id="_ep_ftp_5" name="OPERATION" field="CLOSED_LIST" value="PUT"/>
+      <elementParameter xmi:id="_ep_ftp_6" name="REMOTE_DIR" field="TEXT" value="&quot;/inbound/bsa&quot;"/>
+    </node>
+
+    <!-- Component: tPostgresqlOutput - Update Filing Status -->
+    <node xmi:id="_comp_tPostgresqlOutput_Status" 
+          componentName="tPostgresqlOutput" 
+          componentVersion="0.102"
+          posX="704" posY="128">
+      <elementParameter xmi:id="_ep_status_1" name="UNIQUE_NAME" field="TEXT" value="&quot;tPostgresqlOutput_FilingStatus&quot;"/>
+      <elementParameter xmi:id="_ep_status_2" name="TABLE" field="TEXT" value="&quot;regulatory_filing_log&quot;"/>
+      <elementParameter xmi:id="_ep_status_3" name="DATA_ACTION" field="CLOSED_LIST" value="INSERT"/>
+    </node>
+
+    <parameters>
+      <elementParameter xmi:id="_job_param_1" name="JOB_NAME" field="TEXT" value="JOB_RegulatoryReporting"/>
+      <elementParameter xmi:id="_job_param_2" name="PURPOSE" field="TEXT" value="Generate and file BSA/AML regulatory reports (CTR and SAR)"/>
+      <elementParameter xmi:id="_job_param_3" name="DESCRIPTION" field="TEXT" 
+          value="This job generates Bank Secrecy Act (BSA) regulatory reports for FinCEN filing. It identifies Currency Transaction Report (CTR) candidates from daily cash transactions exceeding $10,000 and Suspicious Activity Reports (SAR) from confirmed fraud alerts. Reports are formatted according to FinCEN XML schema specifications and transmitted via secure SFTP. Filing status is logged for audit compliance. Job runs daily after transaction processing completes. SLA: All CTRs must be filed within 15 days of transaction, SARs within 30 days of detection."/>
+      <elementParameter xmi:id="_job_param_4" name="AUTHOR" field="TEXT" value="compliance-team"/>
+      <elementParameter xmi:id="_job_param_5" name="STATUS" field="TEXT" value="PROD"/>
+      <elementParameter xmi:id="_job_param_6" name="VERSION" field="TEXT" value="1.8"/>
+      <elementParameter xmi:id="_job_param_7" name="SCHEDULE" field="TEXT" value="Daily 06:00 AM EST"/>
+      <elementParameter xmi:id="_job_param_8" name="REGULATORY_REQUIREMENT" field="TEXT" value="BSA/AML - 31 CFR 1010.310, 31 CFR 1020.320"/>
+      <routinesParameter xmi:id="_routine_1" name="RegulatoryRoutines"/>
+    </parameters>
+  </TalendFile:ProcessType>
+  
+  <TalendProperties:Property xmi:id="_prop_RegulatoryReporting"
+      id="_JOB_RegulatoryReporting"
+      label="JOB_RegulatoryReporting"
+      purpose="BSA/AML Regulatory Compliance Reporting"
+      author="compliance-team"
+      version="1.8"
+      statusCode="PROD"/>
+</xmi:XMI>

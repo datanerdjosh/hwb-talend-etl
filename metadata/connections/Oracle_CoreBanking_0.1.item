@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmi:XMI xmi:version="2.0" 
+    xmlns:xmi="http://www.omg.org/XMI" 
+    xmlns:TalendMetadata="http://www.talend.org/metadata/connection">
+  
+  <TalendMetadata:DatabaseConnection xmi:id="_CONN_OracleCoreBanking"
+      label="Oracle_CoreBanking"
+      purpose="Core Banking System Oracle Database Connection"
+      description="Production Oracle 19c database containing customer, account, and transaction data from the core banking platform"
+      databaseType="Oracle"
+      dbVersionString="ORACLE_12"
+      serverName="context.ORACLE_HOST"
+      port="context.ORACLE_PORT"
+      sid="context.ORACLE_SID"
+      username="context.ORACLE_USER"
+      password="context.ORACLE_PASSWORD"
+      schema="context.ORACLE_SCHEMA"
+      additionalParams=""
+      standardSQL="true"
+      systemSQL="false"
+      jdbcUrl="jdbc:oracle:thin:@context.ORACLE_HOST:context.ORACLE_PORT:context.ORACLE_SID"
+      driverClass="oracle.jdbc.OracleDriver"
+      driverJarPath="ojdbc8.jar">
+    
+    <tables xmi:id="_TBL_CUSTOMERS" label="CUSTOMERS" tableType="TABLE">
+      <columns label="CUSTOMER_ID" talendType="id_String" length="20" key="true" nullable="false"/>
+      <columns label="CUSTOMER_TYPE" talendType="id_String" length="10" nullable="false"/>
+      <columns label="FIRST_NAME" talendType="id_String" length="100" nullable="true"/>
+      <columns label="MIDDLE_NAME" talendType="id_String" length="100" nullable="true"/>
+      <columns label="LAST_NAME" talendType="id_String" length="100" nullable="true"/>
+      <columns label="DATE_OF_BIRTH" talendType="id_Date" pattern="yyyy-MM-dd" nullable="true"/>
+      <columns label="SSN_ENCRYPTED" talendType="id_String" length="256" nullable="true"/>
+      <columns label="TAX_ID" talendType="id_String" length="50" nullable="true"/>
+      <columns label="KYC_STATUS" talendType="id_String" length="20" nullable="false"/>
+      <columns label="RISK_RATING" talendType="id_String" length="10" nullable="true"/>
+      <columns label="PEP_FLAG" talendType="id_String" length="1" nullable="true"/>
+      <columns label="STATUS" talendType="id_String" length="20" nullable="false"/>
+      <columns label="CREATED_DATE" talendType="id_Date" pattern="yyyy-MM-dd HH:mm:ss" nullable="false"/>
+      <columns label="MODIFIED_DATE" talendType="id_Date" pattern="yyyy-MM-dd HH:mm:ss" nullable="false"/>
+      <columns label="SOURCE_SYSTEM" talendType="id_String" length="50" nullable="false"/>
+      <columns label="BRANCH_ID" talendType="id_String" length="10" nullable="true"/>
+    </tables>
+    
+    <tables xmi:id="_TBL_ACCOUNTS" label="ACCOUNTS" tableType="TABLE">
+      <columns label="ACCOUNT_ID" talendType="id_String" length="20" key="true" nullable="false"/>
+      <columns label="ACCOUNT_NUMBER" talendType="id_String" length="30" nullable="false"/>
+      <columns label="CUSTOMER_ID" talendType="id_String" length="20" nullable="false"/>
+      <columns label="ACCOUNT_TYPE" talendType="id_String" length="20" nullable="false"/>
+      <columns label="PRODUCT_CODE" talendType="id_String" length="10" nullable="false"/>
+      <columns label="CURRENCY_CODE" talendType="id_String" length="3" nullable="false"/>
+      <columns label="STATUS" talendType="id_String" length="20" nullable="false"/>
+      <columns label="OPEN_DATE" talendType="id_Date" pattern="yyyy-MM-dd" nullable="false"/>
+      <columns label="CLOSE_DATE" talendType="id_Date" pattern="yyyy-MM-dd" nullable="true"/>
+      <columns label="INTEREST_RATE" talendType="id_BigDecimal" precision="8" scale="5" nullable="true"/>
+      <columns label="INTEREST_BEARING" talendType="id_Boolean" nullable="false"/>
+      <columns label="OVERDRAFT_LIMIT" talendType="id_BigDecimal" precision="18" scale="2" nullable="true"/>
+      <columns label="BRANCH_ID" talendType="id_String" length="10" nullable="true"/>
+      <columns label="OFFICER_ID" talendType="id_String" length="20" nullable="true"/>
+    </tables>
+    
+    <tables xmi:id="_TBL_TRANSACTIONS" label="TRANSACTIONS" tableType="TABLE">
+      <columns label="TRANSACTION_ID" talendType="id_String" length="30" key="true" nullable="false"/>
+      <columns label="TRANSACTION_DATE" talendType="id_Date" pattern="yyyy-MM-dd HH:mm:ss" nullable="false"/>
+      <columns label="POSTING_DATE" talendType="id_Date" pattern="yyyy-MM-dd" nullable="false"/>
+      <columns label="ACCOUNT_ID" talendType="id_String" length="20" nullable="false"/>
+      <columns label="TRANSACTION_TYPE" talendType="id_String" length="30" nullable="false"/>
+      <columns label="DEBIT_CREDIT_FLAG" talendType="id_String" length="1" nullable="false"/>
+      <columns label="TRANSACTION_AMOUNT" talendType="id_BigDecimal" precision="18" scale="2" nullable="false"/>
+      <columns label="CURRENCY_CODE" talendType="id_String" length="3" nullable="false"/>
+      <columns label="RUNNING_BALANCE" talendType="id_BigDecimal" precision="18" scale="2" nullable="true"/>
+      <columns label="MERCHANT_NAME" talendType="id_String" length="200" nullable="true"/>
+      <columns label="MERCHANT_CATEGORY_CODE" talendType="id_String" length="4" nullable="true"/>
+      <columns label="CHANNEL" talendType="id_String" length="20" nullable="true"/>
+      <columns label="COUNTRY_CODE" talendType="id_String" length="3" nullable="true"/>
+      <columns label="STATUS" talendType="id_String" length="20" nullable="false"/>
+      <columns label="SOURCE_SYSTEM" talendType="id_String" length="50" nullable="false"/>
+    </tables>
+    
+    <tables xmi:id="_TBL_ACCOUNT_BALANCES" label="ACCOUNT_BALANCES" tableType="TABLE">
+      <columns label="ACCOUNT_ID" talendType="id_String" length="20" key="true" nullable="false"/>
+      <columns label="BALANCE_AS_OF_DATE" talendType="id_Date" pattern="yyyy-MM-dd" key="true" nullable="false"/>
+      <columns label="CURRENT_BALANCE" talendType="id_BigDecimal" precision="18" scale="2" nullable="false"/>
+      <columns label="AVAILABLE_BALANCE" talendType="id_BigDecimal" precision="18" scale="2" nullable="false"/>
+      <columns label="LEDGER_BALANCE" talendType="id_BigDecimal" precision="18" scale="2" nullable="false"/>
+      <columns label="HOLD_AMOUNT" talendType="id_BigDecimal" precision="18" scale="2" nullable="true"/>
+      <columns label="ACCRUED_INTEREST" talendType="id_BigDecimal" precision="18" scale="4" nullable="true"/>
+      <columns label="OVERDRAFT_BALANCE" talendType="id_BigDecimal" precision="18" scale="2" nullable="true"/>
+    </tables>
+  </TalendMetadata:DatabaseConnection>
+</xmi:XMI>

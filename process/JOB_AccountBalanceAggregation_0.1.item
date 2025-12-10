@@ -1,0 +1,241 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmi:XMI xmi:version="2.0" 
+    xmlns:xmi="http://www.omg.org/XMI" 
+    xmlns:TalendFile="http://www.talend.org/TalendFile"
+    xmlns:TalendProperties="http://www.talend.org/properties">
+  
+  <TalendFile:ProcessType xmi:id="_JOB_AccountBalanceAggregation" 
+      defaultContext="DEV"
+      jobType="Standard">
+    
+    <context xmi:id="_ctx_PROD" name="PROD" confirmationNeeded="true">
+      <contextParameter name="db_host" type="String" value="prod-oracle-banking.internal"/>
+      <contextParameter name="dwh_host" type="String" value="prod-dwh-postgres.internal"/>
+      <contextParameter name="batch_date" type="Date" value=""/>
+      <contextParameter name="interest_calc_enabled" type="boolean" value="true"/>
+      <contextParameter name="snapshot_retention_days" type="int" value="730"/>
+    </context>
+
+    <!-- Component: tOracleInput - Extract Account Balances -->
+    <node xmi:id="_comp_tOracleInput_Balances" 
+          componentName="tOracleInput" 
+          componentVersion="0.102"
+          posX="64" posY="64">
+      <elementParameter xmi:id="_ep_1" name="UNIQUE_NAME" field="TEXT" value="&quot;tOracleInput_AccountBalances&quot;"/>
+      <elementParameter xmi:id="_ep_2" name="QUERY" field="MEMO_SQL" 
+          value="&quot;SELECT &quot; +
+                 &quot;  a.ACCOUNT_ID, &quot; +
+                 &quot;  a.ACCOUNT_NUMBER, &quot; +
+                 &quot;  a.CUSTOMER_ID, &quot; +
+                 &quot;  a.ACCOUNT_TYPE, &quot; +
+                 &quot;  a.PRODUCT_CODE, &quot; +
+                 &quot;  a.CURRENCY_CODE, &quot; +
+                 &quot;  a.CURRENT_BALANCE, &quot; +
+                 &quot;  a.AVAILABLE_BALANCE, &quot; +
+                 &quot;  a.LEDGER_BALANCE, &quot; +
+                 &quot;  a.HOLD_AMOUNT, &quot; +
+                 &quot;  a.PENDING_CREDITS, &quot; +
+                 &quot;  a.PENDING_DEBITS, &quot; +
+                 &quot;  a.ACCRUED_INTEREST, &quot; +
+                 &quot;  a.INTEREST_RATE, &quot; +
+                 &quot;  a.INTEREST_RATE_TYPE, &quot; +
+                 &quot;  a.LAST_INTEREST_CALC_DATE, &quot; +
+                 &quot;  a.NEXT_INTEREST_CALC_DATE, &quot; +
+                 &quot;  a.OVERDRAFT_LIMIT, &quot; +
+                 &quot;  a.OVERDRAFT_BALANCE, &quot; +
+                 &quot;  a.MINIMUM_BALANCE_REQUIRED, &quot; +
+                 &quot;  a.ACCOUNT_STATUS, &quot; +
+                 &quot;  a.OPEN_DATE, &quot; +
+                 &quot;  a.CLOSE_DATE, &quot; +
+                 &quot;  a.BRANCH_ID, &quot; +
+                 &quot;  a.OFFICER_ID, &quot; +
+                 &quot;  a.LAST_ACTIVITY_DATE, &quot; +
+                 &quot;  a.STATEMENT_CYCLE, &quot; +
+                 &quot;  a.LAST_STATEMENT_DATE, &quot; +
+                 &quot;  a.YTD_INTEREST_EARNED, &quot; +
+                 &quot;  a.YTD_INTEREST_PAID, &quot; +
+                 &quot;  a.YTD_FEES_CHARGED, &quot; +
+                 &quot;  a.MTD_AVG_BALANCE, &quot; +
+                 &quot;  a.BALANCE_AS_OF_DATE, &quot; +
+                 &quot;  a.SOURCE_SYSTEM &quot; +
+                 &quot;FROM ACCOUNT_BALANCES a &quot; +
+                 &quot;WHERE a.BALANCE_AS_OF_DATE = TO_DATE('&quot; + TalendDate.formatDate(&quot;yyyy-MM-dd&quot;, context.batch_date) + &quot;', 'YYYY-MM-DD') &quot; +
+                 &quot;  AND a.ACCOUNT_STATUS != 'CLOSED' &quot; +
+                 &quot;ORDER BY a.ACCOUNT_ID&quot;"/>
+      <metadata xmi:id="_meta_bal" name="account_balances" connector="FLOW">
+        <column xmi:id="_c1" name="ACCOUNT_ID" type="id_String" length="20" nullable="false" key="true"/>
+        <column xmi:id="_c2" name="ACCOUNT_NUMBER" type="id_String" length="30" nullable="false"/>
+        <column xmi:id="_c3" name="CUSTOMER_ID" type="id_String" length="20" nullable="false"/>
+        <column xmi:id="_c4" name="ACCOUNT_TYPE" type="id_String" length="20" nullable="false"/>
+        <column xmi:id="_c5" name="PRODUCT_CODE" type="id_String" length="10" nullable="false"/>
+        <column xmi:id="_c6" name="CURRENCY_CODE" type="id_String" length="3" nullable="false"/>
+        <column xmi:id="_c7" name="CURRENT_BALANCE" type="id_BigDecimal" precision="18" scale="2" nullable="false"/>
+        <column xmi:id="_c8" name="AVAILABLE_BALANCE" type="id_BigDecimal" precision="18" scale="2" nullable="false"/>
+        <column xmi:id="_c9" name="LEDGER_BALANCE" type="id_BigDecimal" precision="18" scale="2" nullable="false"/>
+        <column xmi:id="_c10" name="HOLD_AMOUNT" type="id_BigDecimal" precision="18" scale="2" nullable="true"/>
+        <column xmi:id="_c11" name="PENDING_CREDITS" type="id_BigDecimal" precision="18" scale="2" nullable="true"/>
+        <column xmi:id="_c12" name="PENDING_DEBITS" type="id_BigDecimal" precision="18" scale="2" nullable="true"/>
+        <column xmi:id="_c13" name="ACCRUED_INTEREST" type="id_BigDecimal" precision="18" scale="4" nullable="true"/>
+        <column xmi:id="_c14" name="INTEREST_RATE" type="id_BigDecimal" precision="8" scale="5" nullable="true"/>
+        <column xmi:id="_c15" name="INTEREST_RATE_TYPE" type="id_String" length="10" nullable="true"/>
+        <column xmi:id="_c16" name="LAST_INTEREST_CALC_DATE" type="id_Date" pattern="yyyy-MM-dd" nullable="true"/>
+        <column xmi:id="_c17" name="NEXT_INTEREST_CALC_DATE" type="id_Date" pattern="yyyy-MM-dd" nullable="true"/>
+        <column xmi:id="_c18" name="OVERDRAFT_LIMIT" type="id_BigDecimal" precision="18" scale="2" nullable="true"/>
+        <column xmi:id="_c19" name="OVERDRAFT_BALANCE" type="id_BigDecimal" precision="18" scale="2" nullable="true"/>
+        <column xmi:id="_c20" name="MINIMUM_BALANCE_REQUIRED" type="id_BigDecimal" precision="18" scale="2" nullable="true"/>
+        <column xmi:id="_c21" name="ACCOUNT_STATUS" type="id_String" length="20" nullable="false"/>
+        <column xmi:id="_c22" name="OPEN_DATE" type="id_Date" pattern="yyyy-MM-dd" nullable="false"/>
+        <column xmi:id="_c23" name="CLOSE_DATE" type="id_Date" pattern="yyyy-MM-dd" nullable="true"/>
+        <column xmi:id="_c24" name="BRANCH_ID" type="id_String" length="10" nullable="true"/>
+        <column xmi:id="_c25" name="OFFICER_ID" type="id_String" length="20" nullable="true"/>
+        <column xmi:id="_c26" name="LAST_ACTIVITY_DATE" type="id_Date" pattern="yyyy-MM-dd" nullable="true"/>
+        <column xmi:id="_c27" name="STATEMENT_CYCLE" type="id_String" length="10" nullable="true"/>
+        <column xmi:id="_c28" name="LAST_STATEMENT_DATE" type="id_Date" pattern="yyyy-MM-dd" nullable="true"/>
+        <column xmi:id="_c29" name="YTD_INTEREST_EARNED" type="id_BigDecimal" precision="18" scale="2" nullable="true"/>
+        <column xmi:id="_c30" name="YTD_INTEREST_PAID" type="id_BigDecimal" precision="18" scale="2" nullable="true"/>
+        <column xmi:id="_c31" name="YTD_FEES_CHARGED" type="id_BigDecimal" precision="18" scale="2" nullable="true"/>
+        <column xmi:id="_c32" name="MTD_AVG_BALANCE" type="id_BigDecimal" precision="18" scale="2" nullable="true"/>
+        <column xmi:id="_c33" name="BALANCE_AS_OF_DATE" type="id_Date" pattern="yyyy-MM-dd" nullable="false"/>
+        <column xmi:id="_c34" name="SOURCE_SYSTEM" type="id_String" length="50" nullable="false"/>
+      </metadata>
+    </node>
+
+    <!-- Component: tMap - Calculate Derived Metrics -->
+    <node xmi:id="_comp_tMap_Metrics" 
+          componentName="tMap" 
+          componentVersion="0.102"
+          posX="224" posY="64">
+      <elementParameter xmi:id="_ep_map_1" name="UNIQUE_NAME" field="TEXT" value="&quot;tMap_BalanceMetrics&quot;"/>
+      <nodeData xmi:type="TalendFile:MapperData" xmi:id="_mapper_metrics">
+        <outputTables xmi:id="_out_snap" name="balance_snapshot">
+          <mapperTableEntries name="snapshot_sk" expression="Numeric.sequence(&quot;snap_seq&quot;, 1, 1)"/>
+          <mapperTableEntries name="snapshot_date" expression="context.batch_date"/>
+          <mapperTableEntries name="account_id" expression="row1.ACCOUNT_ID"/>
+          <mapperTableEntries name="customer_id" expression="row1.CUSTOMER_ID"/>
+          <mapperTableEntries name="account_type" expression="row1.ACCOUNT_TYPE"/>
+          <mapperTableEntries name="product_code" expression="row1.PRODUCT_CODE"/>
+          <mapperTableEntries name="currency_code" expression="row1.CURRENCY_CODE"/>
+          <mapperTableEntries name="current_balance" expression="row1.CURRENT_BALANCE"/>
+          <mapperTableEntries name="available_balance" expression="row1.AVAILABLE_BALANCE"/>
+          <mapperTableEntries name="ledger_balance" expression="row1.LEDGER_BALANCE"/>
+          <mapperTableEntries name="hold_amount" expression="row1.HOLD_AMOUNT != null ? row1.HOLD_AMOUNT : java.math.BigDecimal.ZERO"/>
+          <mapperTableEntries name="accrued_interest" expression="row1.ACCRUED_INTEREST"/>
+          <mapperTableEntries name="overdraft_utilized" expression="row1.OVERDRAFT_BALANCE != null &amp;&amp; row1.OVERDRAFT_BALANCE.compareTo(java.math.BigDecimal.ZERO) > 0"/>
+          <mapperTableEntries name="overdraft_amount" expression="row1.OVERDRAFT_BALANCE"/>
+          <mapperTableEntries name="is_below_minimum" expression="row1.MINIMUM_BALANCE_REQUIRED != null &amp;&amp; row1.CURRENT_BALANCE.compareTo(row1.MINIMUM_BALANCE_REQUIRED) &lt; 0"/>
+          <mapperTableEntries name="days_since_last_activity" expression="row1.LAST_ACTIVITY_DATE != null ? TalendDate.diffDate(context.batch_date, row1.LAST_ACTIVITY_DATE, &quot;dd&quot;) : null"/>
+          <mapperTableEntries name="is_dormant" expression="row1.LAST_ACTIVITY_DATE != null &amp;&amp; TalendDate.diffDate(context.batch_date, row1.LAST_ACTIVITY_DATE, &quot;dd&quot;) > 180"/>
+          <mapperTableEntries name="account_age_days" expression="TalendDate.diffDate(context.batch_date, row1.OPEN_DATE, &quot;dd&quot;)"/>
+          <mapperTableEntries name="balance_tier" expression="BankingRoutines.getBalanceTier(row1.CURRENT_BALANCE)"/>
+          <mapperTableEntries name="interest_rate_decimal" expression="row1.INTEREST_RATE"/>
+          <mapperTableEntries name="daily_interest_accrual" expression="context.interest_calc_enabled &amp;&amp; row1.INTEREST_RATE != null ? row1.CURRENT_BALANCE.multiply(row1.INTEREST_RATE).divide(new java.math.BigDecimal(365), 6, java.math.RoundingMode.HALF_UP) : java.math.BigDecimal.ZERO"/>
+          <mapperTableEntries name="ytd_interest_earned" expression="row1.YTD_INTEREST_EARNED"/>
+          <mapperTableEntries name="ytd_fees_charged" expression="row1.YTD_FEES_CHARGED"/>
+          <mapperTableEntries name="branch_id" expression="row1.BRANCH_ID"/>
+          <mapperTableEntries name="account_status" expression="row1.ACCOUNT_STATUS"/>
+          <mapperTableEntries name="source_system" expression="row1.SOURCE_SYSTEM"/>
+          <mapperTableEntries name="etl_batch_id" expression="&quot;BAL_&quot; + TalendDate.formatDate(&quot;yyyyMMdd&quot;, context.batch_date)"/>
+          <mapperTableEntries name="etl_load_timestamp" expression="TalendDate.getCurrentDate()"/>
+        </outputTables>
+      </nodeData>
+    </node>
+
+    <!-- Component: tPostgresqlOutput - Load Balance Snapshot -->
+    <node xmi:id="_comp_tPostgresqlOutput_Snapshot" 
+          componentName="tPostgresqlOutput" 
+          componentVersion="0.102"
+          posX="384" posY="64">
+      <elementParameter xmi:id="_ep_out_1" name="UNIQUE_NAME" field="TEXT" value="&quot;tPostgresqlOutput_BalanceSnapshot&quot;"/>
+      <elementParameter xmi:id="_ep_out_2" name="TABLE" field="TEXT" value="&quot;fact_account_balance_snapshot&quot;"/>
+      <elementParameter xmi:id="_ep_out_3" name="DATA_ACTION" field="CLOSED_LIST" value="INSERT"/>
+      <elementParameter xmi:id="_ep_out_4" name="BATCH_SIZE" field="TEXT" value="10000"/>
+    </node>
+
+    <!-- Component: tAggregateRow - Customer Level Aggregation -->
+    <node xmi:id="_comp_tAggregateRow_Customer" 
+          componentName="tAggregateRow" 
+          componentVersion="0.102"
+          posX="544" posY="64">
+      <elementParameter xmi:id="_ep_agg_1" name="UNIQUE_NAME" field="TEXT" value="&quot;tAggregateRow_CustomerBalances&quot;"/>
+      <elementParameter xmi:id="_ep_agg_2" name="GROUP_BY" field="TABLE">
+        <elementParameter name="INPUT_COLUMN" value="customer_id"/>
+        <elementParameter name="INPUT_COLUMN" value="snapshot_date"/>
+      </elementParameter>
+      <elementParameter xmi:id="_ep_agg_3" name="OPERATIONS" field="TABLE">
+        <elementParameter name="OUTPUT_COLUMN" value="total_balance"/>
+        <elementParameter name="FUNCTION" value="sum"/>
+        <elementParameter name="INPUT_COLUMN" value="current_balance"/>
+        <elementParameter name="OUTPUT_COLUMN" value="account_count"/>
+        <elementParameter name="FUNCTION" value="count"/>
+        <elementParameter name="INPUT_COLUMN" value="account_id"/>
+        <elementParameter name="OUTPUT_COLUMN" value="total_accrued_interest"/>
+        <elementParameter name="FUNCTION" value="sum"/>
+        <elementParameter name="INPUT_COLUMN" value="accrued_interest"/>
+        <elementParameter name="OUTPUT_COLUMN" value="total_overdraft"/>
+        <elementParameter name="FUNCTION" value="sum"/>
+        <elementParameter name="INPUT_COLUMN" value="overdraft_amount"/>
+        <elementParameter name="OUTPUT_COLUMN" value="max_balance"/>
+        <elementParameter name="FUNCTION" value="max"/>
+        <elementParameter name="INPUT_COLUMN" value="current_balance"/>
+      </elementParameter>
+    </node>
+
+    <!-- Component: tPostgresqlOutput - Load Customer Balance Summary -->
+    <node xmi:id="_comp_tPostgresqlOutput_CustSummary" 
+          componentName="tPostgresqlOutput" 
+          componentVersion="0.102"
+          posX="704" posY="64">
+      <elementParameter xmi:id="_ep_cust_1" name="UNIQUE_NAME" field="TEXT" value="&quot;tPostgresqlOutput_CustomerBalanceSummary&quot;"/>
+      <elementParameter xmi:id="_ep_cust_2" name="TABLE" field="TEXT" value="&quot;agg_customer_balance_daily&quot;"/>
+      <elementParameter xmi:id="_ep_cust_3" name="DATA_ACTION" field="CLOSED_LIST" value="INSERT_OR_UPDATE"/>
+    </node>
+
+    <!-- Component: tAggregateRow - Branch Level Aggregation -->
+    <node xmi:id="_comp_tAggregateRow_Branch" 
+          componentName="tAggregateRow" 
+          componentVersion="0.102"
+          posX="544" posY="160">
+      <elementParameter xmi:id="_ep_bagg_1" name="UNIQUE_NAME" field="TEXT" value="&quot;tAggregateRow_BranchBalances&quot;"/>
+      <elementParameter xmi:id="_ep_bagg_2" name="GROUP_BY" field="TABLE">
+        <elementParameter name="INPUT_COLUMN" value="branch_id"/>
+        <elementParameter name="INPUT_COLUMN" value="account_type"/>
+        <elementParameter name="INPUT_COLUMN" value="snapshot_date"/>
+      </elementParameter>
+      <elementParameter xmi:id="_ep_bagg_3" name="OPERATIONS" field="TABLE">
+        <elementParameter name="OUTPUT_COLUMN" value="total_deposits"/>
+        <elementParameter name="FUNCTION" value="sum"/>
+        <elementParameter name="INPUT_COLUMN" value="current_balance"/>
+        <elementParameter name="OUTPUT_COLUMN" value="account_count"/>
+        <elementParameter name="FUNCTION" value="count"/>
+        <elementParameter name="INPUT_COLUMN" value="account_id"/>
+        <elementParameter name="OUTPUT_COLUMN" value="avg_balance"/>
+        <elementParameter name="FUNCTION" value="avg"/>
+        <elementParameter name="INPUT_COLUMN" value="current_balance"/>
+        <elementParameter name="OUTPUT_COLUMN" value="dormant_count"/>
+        <elementParameter name="FUNCTION" value="sum"/>
+        <elementParameter name="INPUT_COLUMN" value="is_dormant"/>
+      </elementParameter>
+    </node>
+
+    <parameters>
+      <elementParameter xmi:id="_job_param_1" name="JOB_NAME" field="TEXT" value="JOB_AccountBalanceAggregation"/>
+      <elementParameter xmi:id="_job_param_2" name="PURPOSE" field="TEXT" value="Daily account balance snapshot and multi-level aggregations"/>
+      <elementParameter xmi:id="_job_param_3" name="DESCRIPTION" field="TEXT" 
+          value="This job captures daily end-of-day account balance snapshots from the core banking system. It calculates derived metrics including overdraft utilization, dormancy flags, balance tiers, and daily interest accruals. Data is aggregated at customer and branch levels for reporting dashboards. Balance snapshots are retained for 2 years to support trend analysis and regulatory inquiries. Job must complete before interest calculation batch runs."/>
+      <elementParameter xmi:id="_job_param_4" name="AUTHOR" field="TEXT" value="data-engineering-team"/>
+      <elementParameter xmi:id="_job_param_5" name="STATUS" field="TEXT" value="PROD"/>
+      <elementParameter xmi:id="_job_param_6" name="VERSION" field="TEXT" value="1.5"/>
+      <elementParameter xmi:id="_job_param_7" name="SCHEDULE" field="TEXT" value="Daily 11:00 PM EST (after EOD processing)"/>
+      <elementParameter xmi:id="_job_param_8" name="AVG_RECORD_COUNT" field="TEXT" value="1.2M accounts"/>
+      <routinesParameter xmi:id="_routine_1" name="BankingRoutines"/>
+    </parameters>
+  </TalendFile:ProcessType>
+  
+  <TalendProperties:Property xmi:id="_prop_AccountBalanceAgg"
+      id="_JOB_AccountBalanceAggregation"
+      label="JOB_AccountBalanceAggregation"
+      purpose="Daily balance snapshots with customer and branch aggregations"
+      author="data-engineering-team"
+      version="1.5"
+      statusCode="PROD"/>
+</xmi:XMI>

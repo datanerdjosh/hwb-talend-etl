@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmi:XMI xmi:version="2.0" 
+    xmlns:xmi="http://www.omg.org/XMI" 
+    xmlns:TalendProperties="http://www.talend.org/properties">
+  
+  <TalendProperties:ContextItem xmi:id="_CTX_BankingEnvironments" 
+      label="BankingEnvironments"
+      purpose="Environment-specific configuration for Banking ETL jobs"
+      description="Centralized context group containing connection parameters, thresholds, and paths for DEV, UAT, and PROD environments">
+    
+    <defaultContext>DEV</defaultContext>
+    
+    <context xmi:id="_ctx_DEV" name="DEV" confirmationNeeded="false">
+      <contextParameter name="ORACLE_HOST" type="String" value="dev-oracle-banking.internal"/>
+      <contextParameter name="ORACLE_PORT" type="String" value="1521"/>
+      <contextParameter name="ORACLE_SID" type="String" value="COREDEV"/>
+      <contextParameter name="ORACLE_SCHEMA" type="String" value="CORE_BANKING_DEV"/>
+      <contextParameter name="ORACLE_USER" type="String" value="etl_reader"/>
+      <contextParameter name="ORACLE_PASSWORD" type="Password" value="enc:ZGV2X3Bhc3N3b3JkXzEyMw=="/>
+      <contextParameter name="DWH_HOST" type="String" value="dev-dwh-postgres.internal"/>
+      <contextParameter name="DWH_PORT" type="String" value="5432"/>
+      <contextParameter name="DWH_DATABASE" type="String" value="banking_dwh_dev"/>
+      <contextParameter name="DWH_USER" type="String" value="etl_writer"/>
+      <contextParameter name="DWH_PASSWORD" type="Password" value="enc:ZHdoX2Rldl9wYXNz"/>
+      <contextParameter name="ERROR_THRESHOLD" type="int" value="100"/>
+      <contextParameter name="BATCH_SIZE" type="int" value="5000"/>
+      <contextParameter name="FRAUD_SCORE_THRESHOLD" type="double" value="0.75"/>
+      <contextParameter name="CTR_THRESHOLD" type="double" value="10000.00"/>
+    </context>
+    
+    <context xmi:id="_ctx_UAT" name="UAT" confirmationNeeded="false">
+      <contextParameter name="ORACLE_HOST" type="String" value="uat-oracle-banking.internal"/>
+      <contextParameter name="ORACLE_PORT" type="String" value="1521"/>
+      <contextParameter name="ORACLE_SID" type="String" value="COREUAT"/>
+      <contextParameter name="ORACLE_SCHEMA" type="String" value="CORE_BANKING_UAT"/>
+      <contextParameter name="ORACLE_USER" type="String" value="etl_reader"/>
+      <contextParameter name="ORACLE_PASSWORD" type="Password" value="enc:dWF0X3Bhc3N3b3JkXzQ1Ng=="/>
+      <contextParameter name="DWH_HOST" type="String" value="uat-dwh-postgres.internal"/>
+      <contextParameter name="DWH_PORT" type="String" value="5432"/>
+      <contextParameter name="DWH_DATABASE" type="String" value="banking_dwh_uat"/>
+      <contextParameter name="DWH_USER" type="String" value="etl_writer"/>
+      <contextParameter name="DWH_PASSWORD" type="Password" value="enc:ZHdoX3VhdF9wYXNz"/>
+      <contextParameter name="ERROR_THRESHOLD" type="int" value="50"/>
+      <contextParameter name="BATCH_SIZE" type="int" value="10000"/>
+      <contextParameter name="FRAUD_SCORE_THRESHOLD" type="double" value="0.78"/>
+      <contextParameter name="CTR_THRESHOLD" type="double" value="10000.00"/>
+    </context>
+    
+    <context xmi:id="_ctx_PROD" name="PROD" confirmationNeeded="true">
+      <contextParameter name="ORACLE_HOST" type="String" value="prod-oracle-banking.internal"/>
+      <contextParameter name="ORACLE_PORT" type="String" value="1521"/>
+      <contextParameter name="ORACLE_SID" type="String" value="COREPROD"/>
+      <contextParameter name="ORACLE_SCHEMA" type="String" value="CORE_BANKING"/>
+      <contextParameter name="ORACLE_USER" type="String" value="etl_reader_prod"/>
+      <contextParameter name="ORACLE_PASSWORD" type="Password" value="enc:cHJvZF9wYXNzd29yZF83ODk="/>
+      <contextParameter name="DWH_HOST" type="String" value="prod-dwh-postgres.internal"/>
+      <contextParameter name="DWH_PORT" type="String" value="5432"/>
+      <contextParameter name="DWH_DATABASE" type="String" value="banking_dwh"/>
+      <contextParameter name="DWH_USER" type="String" value="etl_writer_prod"/>
+      <contextParameter name="DWH_PASSWORD" type="Password" value="enc:ZHdoX3Byb2RfcGFzcw=="/>
+      <contextParameter name="ERROR_THRESHOLD" type="int" value="10"/>
+      <contextParameter name="BATCH_SIZE" type="int" value="50000"/>
+      <contextParameter name="FRAUD_SCORE_THRESHOLD" type="double" value="0.80"/>
+      <contextParameter name="CTR_THRESHOLD" type="double" value="10000.00"/>
+    </context>
+  </TalendProperties:ContextItem>
+</xmi:XMI>

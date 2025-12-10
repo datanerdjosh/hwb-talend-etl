@@ -1,0 +1,402 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmi:XMI xmi:version="2.0" 
+    xmlns:xmi="http://www.omg.org/XMI" 
+    xmlns:TalendFile="http://www.talend.org/TalendFile"
+    xmlns:TalendProperties="http://www.talend.org/properties">
+  
+  <TalendFile:ProcessType xmi:id="_JOB_CustomerOnboarding" 
+      defaultContext="DEV"
+      jobType="Standard">
+    
+    <context xmi:id="_ctx_DEV" name="DEV" confirmationNeeded="false">
+      <contextParameter xmi:id="_ctx_DEV_p1" name="db_host" type="String" value="dev-oracle-banking.internal"/>
+      <contextParameter xmi:id="_ctx_DEV_p2" name="db_port" type="String" value="1521"/>
+      <contextParameter xmi:id="_ctx_DEV_p3" name="db_schema" type="String" value="CORE_BANKING_DEV"/>
+      <contextParameter xmi:id="_ctx_DEV_p4" name="db_user" type="String" value="etl_reader"/>
+      <contextParameter xmi:id="_ctx_DEV_p5" name="db_password" type="Password" value="enc:ZGV2X3Bhc3N3b3JkXzEyMw=="/>
+      <contextParameter xmi:id="_ctx_DEV_p6" name="dwh_host" type="String" value="dev-dwh-postgres.internal"/>
+      <contextParameter xmi:id="_ctx_DEV_p7" name="dwh_schema" type="String" value="banking_dwh_dev"/>
+      <contextParameter xmi:id="_ctx_DEV_p8" name="batch_date" type="Date" value=""/>
+      <contextParameter xmi:id="_ctx_DEV_p9" name="file_archive_path" type="Directory" value="/data/etl/archive/dev"/>
+      <contextParameter xmi:id="_ctx_DEV_p10" name="error_threshold" type="int" value="100"/>
+      <contextParameter xmi:id="_ctx_DEV_p11" name="enable_audit_logging" type="boolean" value="true"/>
+    </context>
+    
+    <context xmi:id="_ctx_UAT" name="UAT" confirmationNeeded="false">
+      <contextParameter xmi:id="_ctx_UAT_p1" name="db_host" type="String" value="uat-oracle-banking.internal"/>
+      <contextParameter xmi:id="_ctx_UAT_p2" name="db_port" type="String" value="1521"/>
+      <contextParameter xmi:id="_ctx_UAT_p3" name="db_schema" type="String" value="CORE_BANKING_UAT"/>
+      <contextParameter xmi:id="_ctx_UAT_p4" name="db_user" type="String" value="etl_reader"/>
+      <contextParameter xmi:id="_ctx_UAT_p5" name="db_password" type="Password" value="enc:dWF0X3Bhc3N3b3JkXzQ1Ng=="/>
+      <contextParameter xmi:id="_ctx_UAT_p6" name="dwh_host" type="String" value="uat-dwh-postgres.internal"/>
+      <contextParameter xmi:id="_ctx_UAT_p7" name="dwh_schema" type="String" value="banking_dwh_uat"/>
+      <contextParameter xmi:id="_ctx_UAT_p8" name="batch_date" type="Date" value=""/>
+      <contextParameter xmi:id="_ctx_UAT_p9" name="file_archive_path" type="Directory" value="/data/etl/archive/uat"/>
+      <contextParameter xmi:id="_ctx_UAT_p10" name="error_threshold" type="int" value="50"/>
+      <contextParameter xmi:id="_ctx_UAT_p11" name="enable_audit_logging" type="boolean" value="true"/>
+    </context>
+    
+    <context xmi:id="_ctx_PROD" name="PROD" confirmationNeeded="true">
+      <contextParameter xmi:id="_ctx_PROD_p1" name="db_host" type="String" value="prod-oracle-banking.internal"/>
+      <contextParameter xmi:id="_ctx_PROD_p2" name="db_port" type="String" value="1521"/>
+      <contextParameter xmi:id="_ctx_PROD_p3" name="db_schema" type="String" value="CORE_BANKING"/>
+      <contextParameter xmi:id="_ctx_PROD_p4" name="db_user" type="String" value="etl_reader_prod"/>
+      <contextParameter xmi:id="_ctx_PROD_p5" name="db_password" type="Password" value="enc:cHJvZF9wYXNzd29yZF83ODk="/>
+      <contextParameter xmi:id="_ctx_PROD_p6" name="dwh_host" type="String" value="prod-dwh-postgres.internal"/>
+      <contextParameter xmi:id="_ctx_PROD_p7" name="dwh_schema" type="String" value="banking_dwh"/>
+      <contextParameter xmi:id="_ctx_PROD_p8" name="batch_date" type="Date" value=""/>
+      <contextParameter xmi:id="_ctx_PROD_p9" name="file_archive_path" type="Directory" value="/data/etl/archive/prod"/>
+      <contextParameter xmi:id="_ctx_PROD_p10" name="error_threshold" type="int" value="10"/>
+      <contextParameter xmi:id="_ctx_PROD_p11" name="enable_audit_logging" type="boolean" value="true"/>
+    </context>
+
+    <!-- Component: tOracleConnection - Source Database Connection -->
+    <node xmi:id="_comp_tOracleConnection_1" 
+          componentName="tOracleConnection" 
+          componentVersion="0.102"
+          offsetLabelX="0" offsetLabelY="0"
+          posX="64" posY="64">
+      <elementParameter xmi:id="_ep_conn_1" name="UNIQUE_NAME" field="TEXT" value="&quot;tOracleConnection_CoreBanking&quot;"/>
+      <elementParameter xmi:id="_ep_conn_2" name="HOST" field="TEXT" value="context.db_host"/>
+      <elementParameter xmi:id="_ep_conn_3" name="PORT" field="TEXT" value="context.db_port"/>
+      <elementParameter xmi:id="_ep_conn_4" name="DBNAME" field="TEXT" value="context.db_schema"/>
+      <elementParameter xmi:id="_ep_conn_5" name="USER" field="TEXT" value="context.db_user"/>
+      <elementParameter xmi:id="_ep_conn_6" name="PASS" field="PASSWORD" value="context.db_password"/>
+      <elementParameter xmi:id="_ep_conn_7" name="DB_VERSION" field="CLOSED_LIST" value="ORACLE_12"/>
+      <elementParameter xmi:id="_ep_conn_8" name="USE_SHARED_CONNECTION" field="CHECK" value="true"/>
+      <elementParameter xmi:id="_ep_conn_9" name="SHARED_CONNECTION_NAME" field="TEXT" value="&quot;CoreBanking_Connection&quot;"/>
+      <metadata xmi:id="_meta_conn_1" name="tOracleConnection_CoreBanking"/>
+    </node>
+
+    <!-- Component: tOracleInput - Extract Customer Data from Core Banking -->
+    <node xmi:id="_comp_tOracleInput_Customers" 
+          componentName="tOracleInput" 
+          componentVersion="0.102"
+          offsetLabelX="0" offsetLabelY="0"
+          posX="192" posY="64">
+      <elementParameter xmi:id="_ep_input_1" name="UNIQUE_NAME" field="TEXT" value="&quot;tOracleInput_Customers&quot;"/>
+      <elementParameter xmi:id="_ep_input_2" name="USE_EXISTING_CONNECTION" field="CHECK" value="true"/>
+      <elementParameter xmi:id="_ep_input_3" name="CONNECTION" field="COMPONENT_LIST" value="tOracleConnection_CoreBanking"/>
+      <elementParameter xmi:id="_ep_input_4" name="QUERY_TYPE" field="CLOSED_LIST" value="BUILT_IN"/>
+      <elementParameter xmi:id="_ep_input_5" name="QUERY" field="MEMO_SQL" 
+          value="&quot;SELECT &quot; +
+                 &quot;  c.CUSTOMER_ID, &quot; +
+                 &quot;  c.CUSTOMER_TYPE, &quot; +
+                 &quot;  c.FIRST_NAME, &quot; +
+                 &quot;  c.MIDDLE_NAME, &quot; +
+                 &quot;  c.LAST_NAME, &quot; +
+                 &quot;  c.DATE_OF_BIRTH, &quot; +
+                 &quot;  c.SSN_ENCRYPTED, &quot; +
+                 &quot;  c.TAX_ID, &quot; +
+                 &quot;  c.CITIZENSHIP_COUNTRY, &quot; +
+                 &quot;  c.RESIDENCY_STATUS, &quot; +
+                 &quot;  c.KYC_STATUS, &quot; +
+                 &quot;  c.KYC_VERIFICATION_DATE, &quot; +
+                 &quot;  c.RISK_RATING, &quot; +
+                 &quot;  c.PEP_FLAG, &quot; +
+                 &quot;  c.FATCA_STATUS, &quot; +
+                 &quot;  c.CRS_STATUS, &quot; +
+                 &quot;  a.ADDRESS_LINE_1, &quot; +
+                 &quot;  a.ADDRESS_LINE_2, &quot; +
+                 &quot;  a.CITY, &quot; +
+                 &quot;  a.STATE_PROVINCE, &quot; +
+                 &quot;  a.POSTAL_CODE, &quot; +
+                 &quot;  a.COUNTRY_CODE, &quot; +
+                 &quot;  a.ADDRESS_TYPE, &quot; +
+                 &quot;  e.EMAIL_ADDRESS, &quot; +
+                 &quot;  e.EMAIL_TYPE, &quot; +
+                 &quot;  p.PHONE_NUMBER, &quot; +
+                 &quot;  p.PHONE_TYPE, &quot; +
+                 &quot;  p.COUNTRY_DIALING_CODE, &quot; +
+                 &quot;  c.CREATED_DATE, &quot; +
+                 &quot;  c.MODIFIED_DATE, &quot; +
+                 &quot;  c.CREATED_BY, &quot; +
+                 &quot;  c.MODIFIED_BY, &quot; +
+                 &quot;  c.SOURCE_SYSTEM, &quot; +
+                 &quot;  c.BRANCH_ID &quot; +
+                 &quot;FROM CUSTOMERS c &quot; +
+                 &quot;LEFT JOIN CUSTOMER_ADDRESSES a ON c.CUSTOMER_ID = a.CUSTOMER_ID AND a.IS_PRIMARY = 'Y' &quot; +
+                 &quot;LEFT JOIN CUSTOMER_EMAILS e ON c.CUSTOMER_ID = e.CUSTOMER_ID AND e.IS_PRIMARY = 'Y' &quot; +
+                 &quot;LEFT JOIN CUSTOMER_PHONES p ON c.CUSTOMER_ID = p.CUSTOMER_ID AND p.IS_PRIMARY = 'Y' &quot; +
+                 &quot;WHERE c.MODIFIED_DATE >= TO_DATE('&quot; + TalendDate.formatDate(&quot;yyyy-MM-dd&quot;, context.batch_date) + &quot;', 'YYYY-MM-DD') &quot; +
+                 &quot;  AND c.STATUS = 'ACTIVE' &quot; +
+                 &quot;ORDER BY c.CUSTOMER_ID&quot;"/>
+      <metadata xmi:id="_meta_input_cust" name="tOracleInput_Customers" connector="FLOW">
+        <column xmi:id="_col_1" name="CUSTOMER_ID" type="id_String" length="20" nullable="false" key="true" comment="Unique customer identifier"/>
+        <column xmi:id="_col_2" name="CUSTOMER_TYPE" type="id_String" length="10" nullable="false" comment="INDIVIDUAL or CORPORATE"/>
+        <column xmi:id="_col_3" name="FIRST_NAME" type="id_String" length="100" nullable="true"/>
+        <column xmi:id="_col_4" name="MIDDLE_NAME" type="id_String" length="100" nullable="true"/>
+        <column xmi:id="_col_5" name="LAST_NAME" type="id_String" length="100" nullable="true"/>
+        <column xmi:id="_col_6" name="DATE_OF_BIRTH" type="id_Date" pattern="yyyy-MM-dd" nullable="true"/>
+        <column xmi:id="_col_7" name="SSN_ENCRYPTED" type="id_String" length="256" nullable="true" comment="AES-256 encrypted SSN"/>
+        <column xmi:id="_col_8" name="TAX_ID" type="id_String" length="50" nullable="true"/>
+        <column xmi:id="_col_9" name="CITIZENSHIP_COUNTRY" type="id_String" length="3" nullable="true" comment="ISO 3166-1 alpha-3"/>
+        <column xmi:id="_col_10" name="RESIDENCY_STATUS" type="id_String" length="20" nullable="true"/>
+        <column xmi:id="_col_11" name="KYC_STATUS" type="id_String" length="20" nullable="false"/>
+        <column xmi:id="_col_12" name="KYC_VERIFICATION_DATE" type="id_Date" pattern="yyyy-MM-dd" nullable="true"/>
+        <column xmi:id="_col_13" name="RISK_RATING" type="id_String" length="10" nullable="true" comment="LOW, MEDIUM, HIGH, PROHIBITED"/>
+        <column xmi:id="_col_14" name="PEP_FLAG" type="id_String" length="1" nullable="true" comment="Politically Exposed Person flag"/>
+        <column xmi:id="_col_15" name="FATCA_STATUS" type="id_String" length="20" nullable="true"/>
+        <column xmi:id="_col_16" name="CRS_STATUS" type="id_String" length="20" nullable="true"/>
+        <column xmi:id="_col_17" name="ADDRESS_LINE_1" type="id_String" length="200" nullable="true"/>
+        <column xmi:id="_col_18" name="ADDRESS_LINE_2" type="id_String" length="200" nullable="true"/>
+        <column xmi:id="_col_19" name="CITY" type="id_String" length="100" nullable="true"/>
+        <column xmi:id="_col_20" name="STATE_PROVINCE" type="id_String" length="100" nullable="true"/>
+        <column xmi:id="_col_21" name="POSTAL_CODE" type="id_String" length="20" nullable="true"/>
+        <column xmi:id="_col_22" name="COUNTRY_CODE" type="id_String" length="3" nullable="true"/>
+        <column xmi:id="_col_23" name="ADDRESS_TYPE" type="id_String" length="20" nullable="true"/>
+        <column xmi:id="_col_24" name="EMAIL_ADDRESS" type="id_String" length="255" nullable="true"/>
+        <column xmi:id="_col_25" name="EMAIL_TYPE" type="id_String" length="20" nullable="true"/>
+        <column xmi:id="_col_26" name="PHONE_NUMBER" type="id_String" length="30" nullable="true"/>
+        <column xmi:id="_col_27" name="PHONE_TYPE" type="id_String" length="20" nullable="true"/>
+        <column xmi:id="_col_28" name="COUNTRY_DIALING_CODE" type="id_String" length="5" nullable="true"/>
+        <column xmi:id="_col_29" name="CREATED_DATE" type="id_Date" pattern="yyyy-MM-dd HH:mm:ss" nullable="false"/>
+        <column xmi:id="_col_30" name="MODIFIED_DATE" type="id_Date" pattern="yyyy-MM-dd HH:mm:ss" nullable="false"/>
+        <column xmi:id="_col_31" name="CREATED_BY" type="id_String" length="50" nullable="true"/>
+        <column xmi:id="_col_32" name="MODIFIED_BY" type="id_String" length="50" nullable="true"/>
+        <column xmi:id="_col_33" name="SOURCE_SYSTEM" type="id_String" length="50" nullable="false"/>
+        <column xmi:id="_col_34" name="BRANCH_ID" type="id_String" length="10" nullable="true"/>
+      </metadata>
+    </node>
+
+    <!-- Component: tMap - Data Transformation and Validation -->
+    <node xmi:id="_comp_tMap_Transform" 
+          componentName="tMap" 
+          componentVersion="0.102"
+          offsetLabelX="0" offsetLabelY="0"
+          posX="352" posY="64">
+      <elementParameter xmi:id="_ep_tmap_1" name="UNIQUE_NAME" field="TEXT" value="&quot;tMap_CustomerTransform&quot;"/>
+      <elementParameter xmi:id="_ep_tmap_2" name="INNER_JOIN_REJECT" field="CHECK" value="true"/>
+      <elementParameter xmi:id="_ep_tmap_3" name="DIE_ON_ERROR" field="CHECK" value="false"/>
+      <elementParameter xmi:id="_ep_tmap_4" name="LINK_STYLE" field="CLOSED_LIST" value="AUTO"/>
+      <elementParameter xmi:id="_ep_tmap_5" name="TEMPORARY_DATA_DIRECTORY" field="DIRECTORY" value="&quot;/tmp/talend&quot;"/>
+      <elementParameter xmi:id="_ep_tmap_6" name="ROWS_BUFFER_SIZE" field="TEXT" value="2000000"/>
+      <nodeData xmi:type="TalendFile:MapperData" xmi:id="_mapper_data">
+        <inputTables xmi:id="_input_table_1" name="customer_source" sizeState="INTERMEDIATE"
+            matchingMode="UNIQUE_MATCH" lookupMode="LOAD_ONCE">
+          <mapperTableEntries xmi:id="_entry_1" name="CUSTOMER_ID" type="String" expression="row1.CUSTOMER_ID"/>
+          <mapperTableEntries xmi:id="_entry_2" name="CUSTOMER_TYPE" type="String" expression="row1.CUSTOMER_TYPE"/>
+          <mapperTableEntries xmi:id="_entry_3" name="FIRST_NAME" type="String" expression="StringHandling.TRIM(row1.FIRST_NAME)"/>
+          <mapperTableEntries xmi:id="_entry_4" name="LAST_NAME" type="String" expression="StringHandling.TRIM(row1.LAST_NAME)"/>
+          <mapperTableEntries xmi:id="_entry_5" name="DATE_OF_BIRTH" type="Date" expression="row1.DATE_OF_BIRTH"/>
+          <mapperTableEntries xmi:id="_entry_6" name="SSN_MASKED" type="String" 
+              expression="BankingRoutines.maskSSN(row1.SSN_ENCRYPTED)"/>
+          <mapperTableEntries xmi:id="_entry_7" name="FULL_NAME" type="String" 
+              expression="StringHandling.TRIM(row1.FIRST_NAME) + &quot; &quot; + (row1.MIDDLE_NAME != null ? row1.MIDDLE_NAME + &quot; &quot; : &quot;&quot;) + StringHandling.TRIM(row1.LAST_NAME)"/>
+          <mapperTableEntries xmi:id="_entry_8" name="FULL_ADDRESS" type="String"
+              expression="BankingRoutines.formatAddress(row1.ADDRESS_LINE_1, row1.ADDRESS_LINE_2, row1.CITY, row1.STATE_PROVINCE, row1.POSTAL_CODE, row1.COUNTRY_CODE)"/>
+          <mapperTableEntries xmi:id="_entry_9" name="IS_HIGH_RISK" type="Boolean"
+              expression="&quot;HIGH&quot;.equals(row1.RISK_RATING) || &quot;Y&quot;.equals(row1.PEP_FLAG)"/>
+          <mapperTableEntries xmi:id="_entry_10" name="AGE_YEARS" type="Integer"
+              expression="row1.DATE_OF_BIRTH != null ? TalendDate.diffDate(TalendDate.getCurrentDate(), row1.DATE_OF_BIRTH, &quot;yyyy&quot;) : null"/>
+          <mapperTableEntries xmi:id="_entry_11" name="ETL_LOAD_TIMESTAMP" type="Date" 
+              expression="TalendDate.getCurrentDate()"/>
+          <mapperTableEntries xmi:id="_entry_12" name="ETL_BATCH_ID" type="String"
+              expression="TalendDate.formatDate(&quot;yyyyMMddHHmmss&quot;, context.batch_date) + &quot;_CUST&quot;"/>
+        </inputTables>
+        <outputTables xmi:id="_output_valid" name="valid_customers">
+          <mapperTableEntries xmi:id="_out_1" name="customer_sk" type="Long" expression="Numeric.sequence(&quot;cust_seq&quot;, 1, 1)"/>
+          <mapperTableEntries xmi:id="_out_2" name="customer_id" type="String" expression="customer_source.CUSTOMER_ID"/>
+          <mapperTableEntries xmi:id="_out_3" name="customer_type" type="String" expression="customer_source.CUSTOMER_TYPE"/>
+          <mapperTableEntries xmi:id="_out_4" name="full_name" type="String" expression="customer_source.FULL_NAME"/>
+          <mapperTableEntries xmi:id="_out_5" name="first_name" type="String" expression="customer_source.FIRST_NAME"/>
+          <mapperTableEntries xmi:id="_out_6" name="last_name" type="String" expression="customer_source.LAST_NAME"/>
+          <mapperTableEntries xmi:id="_out_7" name="date_of_birth" type="Date" expression="customer_source.DATE_OF_BIRTH"/>
+          <mapperTableEntries xmi:id="_out_8" name="ssn_masked" type="String" expression="customer_source.SSN_MASKED"/>
+          <mapperTableEntries xmi:id="_out_9" name="full_address" type="String" expression="customer_source.FULL_ADDRESS"/>
+          <mapperTableEntries xmi:id="_out_10" name="email" type="String" expression="row1.EMAIL_ADDRESS"/>
+          <mapperTableEntries xmi:id="_out_11" name="phone" type="String" expression="row1.PHONE_NUMBER"/>
+          <mapperTableEntries xmi:id="_out_12" name="kyc_status" type="String" expression="row1.KYC_STATUS"/>
+          <mapperTableEntries xmi:id="_out_13" name="risk_rating" type="String" expression="row1.RISK_RATING"/>
+          <mapperTableEntries xmi:id="_out_14" name="is_high_risk" type="Boolean" expression="customer_source.IS_HIGH_RISK"/>
+          <mapperTableEntries xmi:id="_out_15" name="pep_flag" type="String" expression="row1.PEP_FLAG"/>
+          <mapperTableEntries xmi:id="_out_16" name="branch_id" type="String" expression="row1.BRANCH_ID"/>
+          <mapperTableEntries xmi:id="_out_17" name="source_system" type="String" expression="row1.SOURCE_SYSTEM"/>
+          <mapperTableEntries xmi:id="_out_18" name="effective_date" type="Date" expression="context.batch_date"/>
+          <mapperTableEntries xmi:id="_out_19" name="expiration_date" type="Date" expression="TalendDate.parseDate(&quot;yyyy-MM-dd&quot;, &quot;9999-12-31&quot;)"/>
+          <mapperTableEntries xmi:id="_out_20" name="is_current" type="Boolean" expression="true"/>
+          <mapperTableEntries xmi:id="_out_21" name="etl_load_timestamp" type="Date" expression="customer_source.ETL_LOAD_TIMESTAMP"/>
+          <mapperTableEntries xmi:id="_out_22" name="etl_batch_id" type="String" expression="customer_source.ETL_BATCH_ID"/>
+        </outputTables>
+        <outputTables xmi:id="_output_reject" name="rejected_customers" reject="true">
+          <mapperTableEntries xmi:id="_rej_1" name="customer_id" type="String" expression="row1.CUSTOMER_ID"/>
+          <mapperTableEntries xmi:id="_rej_2" name="reject_reason" type="String" expression="errorMessage"/>
+          <mapperTableEntries xmi:id="_rej_3" name="reject_timestamp" type="Date" expression="TalendDate.getCurrentDate()"/>
+        </outputTables>
+      </nodeData>
+      <metadata xmi:id="_meta_tmap_valid" name="valid_customers" connector="FLOW">
+        <column xmi:id="_vcol_1" name="customer_sk" type="id_Long" nullable="false" key="true"/>
+        <column xmi:id="_vcol_2" name="customer_id" type="id_String" length="20" nullable="false"/>
+        <column xmi:id="_vcol_3" name="customer_type" type="id_String" length="10" nullable="false"/>
+        <column xmi:id="_vcol_4" name="full_name" type="id_String" length="300" nullable="true"/>
+        <column xmi:id="_vcol_5" name="first_name" type="id_String" length="100" nullable="true"/>
+        <column xmi:id="_vcol_6" name="last_name" type="id_String" length="100" nullable="true"/>
+        <column xmi:id="_vcol_7" name="date_of_birth" type="id_Date" pattern="yyyy-MM-dd" nullable="true"/>
+        <column xmi:id="_vcol_8" name="ssn_masked" type="id_String" length="11" nullable="true"/>
+        <column xmi:id="_vcol_9" name="full_address" type="id_String" length="500" nullable="true"/>
+        <column xmi:id="_vcol_10" name="email" type="id_String" length="255" nullable="true"/>
+        <column xmi:id="_vcol_11" name="phone" type="id_String" length="30" nullable="true"/>
+        <column xmi:id="_vcol_12" name="kyc_status" type="id_String" length="20" nullable="false"/>
+        <column xmi:id="_vcol_13" name="risk_rating" type="id_String" length="10" nullable="true"/>
+        <column xmi:id="_vcol_14" name="is_high_risk" type="id_Boolean" nullable="true"/>
+        <column xmi:id="_vcol_15" name="pep_flag" type="id_String" length="1" nullable="true"/>
+        <column xmi:id="_vcol_16" name="branch_id" type="id_String" length="10" nullable="true"/>
+        <column xmi:id="_vcol_17" name="source_system" type="id_String" length="50" nullable="false"/>
+        <column xmi:id="_vcol_18" name="effective_date" type="id_Date" pattern="yyyy-MM-dd" nullable="false"/>
+        <column xmi:id="_vcol_19" name="expiration_date" type="id_Date" pattern="yyyy-MM-dd" nullable="false"/>
+        <column xmi:id="_vcol_20" name="is_current" type="id_Boolean" nullable="false"/>
+        <column xmi:id="_vcol_21" name="etl_load_timestamp" type="id_Date" pattern="yyyy-MM-dd HH:mm:ss" nullable="false"/>
+        <column xmi:id="_vcol_22" name="etl_batch_id" type="id_String" length="50" nullable="false"/>
+      </metadata>
+    </node>
+
+    <!-- Component: tPostgresqlOutput - Load to Data Warehouse -->
+    <node xmi:id="_comp_tPostgresqlOutput_DWH" 
+          componentName="tPostgresqlOutput" 
+          componentVersion="0.102"
+          offsetLabelX="0" offsetLabelY="0"
+          posX="512" posY="64">
+      <elementParameter xmi:id="_ep_out_1" name="UNIQUE_NAME" field="TEXT" value="&quot;tPostgresqlOutput_DimCustomer&quot;"/>
+      <elementParameter xmi:id="_ep_out_2" name="HOST" field="TEXT" value="context.dwh_host"/>
+      <elementParameter xmi:id="_ep_out_3" name="PORT" field="TEXT" value="&quot;5432&quot;"/>
+      <elementParameter xmi:id="_ep_out_4" name="DBNAME" field="TEXT" value="context.dwh_schema"/>
+      <elementParameter xmi:id="_ep_out_5" name="SCHEMA_DB" field="TEXT" value="&quot;public&quot;"/>
+      <elementParameter xmi:id="_ep_out_6" name="TABLE" field="TEXT" value="&quot;dim_customer&quot;"/>
+      <elementParameter xmi:id="_ep_out_7" name="USER" field="TEXT" value="&quot;etl_writer&quot;"/>
+      <elementParameter xmi:id="_ep_out_8" name="PASS" field="PASSWORD" value="context.db_password"/>
+      <elementParameter xmi:id="_ep_out_9" name="DATA_ACTION" field="CLOSED_LIST" value="INSERT_OR_UPDATE"/>
+      <elementParameter xmi:id="_ep_out_10" name="USE_BATCH_SIZE" field="CHECK" value="true"/>
+      <elementParameter xmi:id="_ep_out_11" name="BATCH_SIZE" field="TEXT" value="5000"/>
+      <elementParameter xmi:id="_ep_out_12" name="COMMIT_EVERY" field="TEXT" value="10000"/>
+      <elementParameter xmi:id="_ep_out_13" name="USE_FIELD_OPTIONS" field="CHECK" value="true"/>
+      <elementParameter xmi:id="_ep_out_14" name="SUPPORT_NULL_WHERE" field="CHECK" value="true"/>
+    </node>
+
+    <!-- Component: tLogRow - Error Logging -->
+    <node xmi:id="_comp_tLogRow_Errors" 
+          componentName="tLogRow" 
+          componentVersion="0.102"
+          offsetLabelX="0" offsetLabelY="0"
+          posX="512" posY="160">
+      <elementParameter xmi:id="_ep_log_1" name="UNIQUE_NAME" field="TEXT" value="&quot;tLogRow_Rejects&quot;"/>
+      <elementParameter xmi:id="_ep_log_2" name="BASIC_MODE" field="CHECK" value="false"/>
+      <elementParameter xmi:id="_ep_log_3" name="TABLE_PRINT" field="CHECK" value="true"/>
+    </node>
+
+    <!-- Component: tFlowMeter - Row Counting -->
+    <node xmi:id="_comp_tFlowMeter"
+          componentName="tFlowMeter"
+          componentVersion="0.102"
+          offsetLabelX="0" offsetLabelY="0"
+          posX="432" posY="64">
+      <elementParameter xmi:id="_ep_meter_1" name="UNIQUE_NAME" field="TEXT" value="&quot;tFlowMeter_Customers&quot;"/>
+      <elementParameter xmi:id="_ep_meter_2" name="DISPLAY_LABEL" field="CHECK" value="true"/>
+      <elementParameter xmi:id="_ep_meter_3" name="LOG_EVERY" field="TEXT" value="10000"/>
+    </node>
+
+    <!-- Component: tPostJobSuccess -->
+    <node xmi:id="_comp_tPostJobSuccess"
+          componentName="tPostJobSuccess"
+          componentVersion="0.102"
+          offsetLabelX="0" offsetLabelY="0"
+          posX="640" posY="64">
+      <elementParameter xmi:id="_ep_success_1" name="UNIQUE_NAME" field="TEXT" value="&quot;tPostJobSuccess_1&quot;"/>
+    </node>
+
+    <!-- Component: tWarn - Send Alert on High Error Count -->
+    <node xmi:id="_comp_tWarn"
+          componentName="tWarn"
+          componentVersion="0.102"
+          offsetLabelX="0" offsetLabelY="0"
+          posX="640" posY="160">
+      <elementParameter xmi:id="_ep_warn_1" name="UNIQUE_NAME" field="TEXT" value="&quot;tWarn_HighErrorCount&quot;"/>
+      <elementParameter xmi:id="_ep_warn_2" name="MESSAGE" field="TEXT" 
+          value="&quot;WARNING: Customer onboarding job exceeded error threshold. Rejected rows: &quot; + ((Integer)globalMap.get(&quot;tLogRow_Rejects_NB_LINE&quot;))"/>
+      <elementParameter xmi:id="_ep_warn_3" name="PRIORITY" field="CLOSED_LIST" value="4"/>
+    </node>
+
+    <!-- Connections between components -->
+    <connection xmi:id="_conn_1" 
+        connectorName="FLOW" 
+        label="customer_data" 
+        lineStyle="0"
+        source="_comp_tOracleInput_Customers" 
+        target="_comp_tMap_Transform"/>
+    
+    <connection xmi:id="_conn_2" 
+        connectorName="FLOW" 
+        label="valid_customers" 
+        lineStyle="0"
+        source="_comp_tMap_Transform" 
+        target="_comp_tFlowMeter"/>
+    
+    <connection xmi:id="_conn_3" 
+        connectorName="FLOW" 
+        label="valid_customers" 
+        lineStyle="0"
+        source="_comp_tFlowMeter" 
+        target="_comp_tPostgresqlOutput_DWH"/>
+    
+    <connection xmi:id="_conn_4" 
+        connectorName="REJECT" 
+        label="rejected_customers" 
+        lineStyle="0"
+        source="_comp_tMap_Transform" 
+        target="_comp_tLogRow_Errors"/>
+    
+    <connection xmi:id="_conn_5" 
+        connectorName="ON_COMPONENT_OK" 
+        label="OnComponentOk" 
+        lineStyle="2"
+        source="_comp_tOracleConnection_1" 
+        target="_comp_tOracleInput_Customers"/>
+    
+    <connection xmi:id="_conn_6" 
+        connectorName="ON_SUBJOB_OK" 
+        label="OnSubjobOk" 
+        lineStyle="2"
+        source="_comp_tPostgresqlOutput_DWH" 
+        target="_comp_tPostJobSuccess"/>
+    
+    <connection xmi:id="_conn_7" 
+        connectorName="RUN_IF" 
+        label="RunIf" 
+        lineStyle="2"
+        source="_comp_tLogRow_Errors" 
+        target="_comp_tWarn">
+      <elementParameter xmi:id="_ep_runif" name="CONDITION" field="TEXT" 
+          value="((Integer)globalMap.get(&quot;tLogRow_Rejects_NB_LINE&quot;)) > context.error_threshold"/>
+    </connection>
+
+    <parameters>
+      <elementParameter xmi:id="_job_param_1" name="JOB_NAME" field="TEXT" value="JOB_CustomerOnboarding"/>
+      <elementParameter xmi:id="_job_param_2" name="PURPOSE" field="TEXT" value="Extract customer data from Core Banking Oracle DB and load to DWH with SCD Type 2 tracking"/>
+      <elementParameter xmi:id="_job_param_3" name="DESCRIPTION" field="TEXT" 
+          value="This job extracts active customer records with addresses, emails, and phones from the Core Banking system. It applies data transformations including name standardization, SSN masking, address formatting, and risk flagging. Valid records are loaded to dim_customer with SCD Type 2 history tracking. Rejected records are logged for review."/>
+      <elementParameter xmi:id="_job_param_4" name="AUTHOR" field="TEXT" value="data-engineering-team"/>
+      <elementParameter xmi:id="_job_param_5" name="STATUS" field="TEXT" value="PROD"/>
+      <elementParameter xmi:id="_job_param_6" name="VERSION" field="TEXT" value="1.3"/>
+      <elementParameter xmi:id="_job_param_7" name="MULTI_THREAD_EXECUATION" field="CHECK" value="false"/>
+      <elementParameter xmi:id="_job_param_8" name="IMPLICIT_TCONTEXTLOAD" field="CHECK" value="true"/>
+      <elementParameter xmi:id="_job_param_9" name="IMPLICIT_TCONTEXTLOAD_FILE" field="FILE" value="&quot;/config/banking_etl_context.properties&quot;"/>
+      <elementParameter xmi:id="_job_param_10" name="STATANDLOG_USE_PROJECT_SETTINGS" field="CHECK" value="true"/>
+      <elementParameter xmi:id="_job_param_11" name="SCHEDULE" field="TEXT" value="Daily 02:00 AM EST"/>
+      <elementParameter xmi:id="_job_param_12" name="DEPENDENCY" field="TEXT" value="JOB_AccountMasterLoad"/>
+      <routinesParameter xmi:id="_routine_1" name="BankingRoutines"/>
+      <routinesParameter xmi:id="_routine_2" name="DataQualityRoutines"/>
+    </parameters>
+  </TalendFile:ProcessType>
+  
+  <TalendProperties:Property xmi:id="_prop_CustomerOnboarding"
+      id="_JOB_CustomerOnboarding"
+      label="JOB_CustomerOnboarding"
+      purpose="Extract customer data from Core Banking Oracle DB and load to DWH"
+      description="Daily incremental customer data load with SCD Type 2 tracking"
+      author="data-engineering-team"
+      version="1.3"
+      statusCode="PROD"
+      creationDate="2024-01-15T10:00:00.000-0500"
+      modificationDate="2024-11-20T14:30:00.000-0500">
+    <item>_JOB_CustomerOnboarding</item>
+  </TalendProperties:Property>
+</xmi:XMI>

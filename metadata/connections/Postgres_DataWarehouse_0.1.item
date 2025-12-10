@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmi:XMI xmi:version="2.0" 
+    xmlns:xmi="http://www.omg.org/XMI" 
+    xmlns:TalendMetadata="http://www.talend.org/metadata/connection">
+  
+  <TalendMetadata:DatabaseConnection xmi:id="_CONN_PostgresDWH"
+      label="Postgres_DataWarehouse"
+      purpose="Banking Data Warehouse PostgreSQL Connection"
+      description="PostgreSQL 15 data warehouse for banking analytics, reporting, and regulatory compliance"
+      databaseType="PostgreSQL"
+      dbVersionString="POSTGRESQL_9"
+      serverName="context.DWH_HOST"
+      port="context.DWH_PORT"
+      database="context.DWH_DATABASE"
+      username="context.DWH_USER"
+      password="context.DWH_PASSWORD"
+      schema="public"
+      jdbcUrl="jdbc:postgresql://context.DWH_HOST:context.DWH_PORT/context.DWH_DATABASE"
+      driverClass="org.postgresql.Driver"
+      driverJarPath="postgresql-42.6.0.jar">
+    
+    <!-- Dimension Tables -->
+    <tables xmi:id="_TBL_DIM_CUSTOMER" label="dim_customer" tableType="TABLE" comment="SCD Type 2 Customer Dimension">
+      <columns label="customer_sk" talendType="id_Long" key="true" nullable="false" comment="Surrogate key"/>
+      <columns label="customer_id" talendType="id_String" length="20" nullable="false" comment="Business key"/>
+      <columns label="customer_type" talendType="id_String" length="10" nullable="false"/>
+      <columns label="full_name" talendType="id_String" length="300" nullable="true"/>
+      <columns label="first_name" talendType="id_String" length="100" nullable="true"/>
+      <columns label="last_name" talendType="id_String" length="100" nullable="true"/>
+      <columns label="date_of_birth" talendType="id_Date" pattern="yyyy-MM-dd" nullable="true"/>
+      <columns label="ssn_masked" talendType="id_String" length="11" nullable="true"/>
+      <columns label="full_address" talendType="id_String" length="500" nullable="true"/>
+      <columns label="email" talendType="id_String" length="255" nullable="true"/>
+      <columns label="phone" talendType="id_String" length="30" nullable="true"/>
+      <columns label="kyc_status" talendType="id_String" length="20" nullable="false"/>
+      <columns label="risk_rating" talendType="id_String" length="10" nullable="true"/>
+      <columns label="is_high_risk" talendType="id_Boolean" nullable="true"/>
+      <columns label="pep_flag" talendType="id_String" length="1" nullable="true"/>
+      <columns label="branch_id" talendType="id_String" length="10" nullable="true"/>
+      <columns label="source_system" talendType="id_String" length="50" nullable="false"/>
+      <columns label="effective_date" talendType="id_Date" pattern="yyyy-MM-dd" nullable="false" comment="SCD effective date"/>
+      <columns label="expiration_date" talendType="id_Date" pattern="yyyy-MM-dd" nullable="false" comment="SCD expiration date"/>
+      <columns label="is_current" talendType="id_Boolean" nullable="false" comment="Current record flag"/>
+      <columns label="etl_load_timestamp" talendType="id_Date" pattern="yyyy-MM-dd HH:mm:ss" nullable="false"/>
+      <columns label="etl_batch_id" talendType="id_String" length="50" nullable="false"/>
+    </tables>
+    
+    <tables xmi:id="_TBL_DIM_ACCOUNT" label="dim_account" tableType="TABLE" comment="SCD Type 2 Account Dimension">
+      <columns label="account_sk" talendType="id_Long" key="true" nullable="false"/>
+      <columns label="account_id" talendType="id_String" length="20" nullable="false"/>
+      <columns label="account_number_masked" talendType="id_String" length="30" nullable="false"/>
+      <columns label="customer_id" talendType="id_String" length="20" nullable="false"/>
+      <columns label="account_type" talendType="id_String" length="20" nullable="false"/>
+      <columns label="product_code" talendType="id_String" length="10" nullable="false"/>
+      <columns label="currency_code" talendType="id_String" length="3" nullable="false"/>
+      <columns label="status" talendType="id_String" length="20" nullable="false"/>
+      <columns label="open_date" talendType="id_Date" pattern="yyyy-MM-dd" nullable="false"/>
+      <columns label="days_since_opening" talendType="id_Integer" nullable="true"/>
+      <columns label="interest_rate" talendType="id_BigDecimal" precision="8" scale="5" nullable="true"/>
+      <columns label="interest_bearing" talendType="id_Boolean" nullable="false"/>
+      <columns label="overdraft_limit" talendType="id_BigDecimal" precision="18" scale="2" nullable="true"/>
+      <columns label="avg_monthly_balance" talendType="id_BigDecimal" precision="18" scale="2" nullable="true"/>
+      <columns label="branch_id" talendType="id_String" length="10" nullable="true"/>
+      <columns label="effective_date" talendType="id_Date" pattern="yyyy-MM-dd" nullable="false"/>
+      <columns label="expiration_date" talendType="id_Date" pattern="yyyy-MM-dd" nullable="false"/>
+      <columns label="is_current" talendType="id_Boolean" nullable="false"/>
+    </tables>
+    
+    <!-- Fact Tables -->
+    <tables xmi:id="_TBL_FACT_TRANSACTIONS" label="fact_transactions" tableType="TABLE" comment="Transaction Fact Table">
+      <columns label="transaction_sk" talendType="id_Long" key="true" nullable="false"/>
+      <columns label="transaction_id" talendType="id_String" length="30" nullable="false"/>
+      <columns label="transaction_date" talendType="id_Date" pattern="yyyy-MM-dd HH:mm:ss" nullable="false"/>
+      <columns label="date_sk" talendType="id_Integer" nullable="false" comment="FK to dim_date"/>
+      <columns label="time_sk" talendType="id_Integer" nullable="false" comment="FK to dim_time"/>
+      <columns label="account_id" talendType="id_String" length="20" nullable="false"/>
+      <columns label="customer_id" talendType="id_String" length="20" nullable="false"/>
+      <columns label="transaction_type" talendType="id_String" length="30" nullable="false"/>
+      <columns label="transaction_category" talendType="id_String" length="50" nullable="true"/>
+      <columns label="debit_credit_flag" talendType="id_String" length="1" nullable="false"/>
+      <columns label="amount" talendType="id_BigDecimal" precision="18" scale="2" nullable="false"/>
+      <columns label="amount_usd" talendType="id_BigDecimal" precision="18" scale="2" nullable="false"/>
+      <columns label="currency_code" talendType="id_String" length="3" nullable="false"/>
+      <columns label="running_balance" talendType="id_BigDecimal" precision="18" scale="2" nullable="true"/>
+      <columns label="merchant_name" talendType="id_String" length="200" nullable="true"/>
+      <columns label="mcc" talendType="id_String" length="4" nullable="true"/>
+      <columns label="mcc_category" talendType="id_String" length="50" nullable="true"/>
+      <columns label="channel" talendType="id_String" length="20" nullable="true"/>
+      <columns label="country_code" talendType="id_String" length="3" nullable="true"/>
+      <columns label="is_international" talendType="id_Boolean" nullable="false"/>
+      <columns label="is_large_transaction" talendType="id_Boolean" nullable="false"/>
+      <columns label="requires_ctr" talendType="id_Boolean" nullable="false"/>
+      <columns label="fraud_score" talendType="id_BigDecimal" precision="5" scale="4" nullable="true"/>
+      <columns label="fraud_flag" talendType="id_Boolean" nullable="true"/>
+      <columns label="status" talendType="id_String" length="20" nullable="false"/>
+      <columns label="source_system" talendType="id_String" length="50" nullable="false"/>
+      <columns label="etl_batch_id" talendType="id_String" length="50" nullable="false"/>
+      <columns label="etl_load_timestamp" talendType="id_Date" pattern="yyyy-MM-dd HH:mm:ss" nullable="false"/>
+    </tables>
+    
+    <tables xmi:id="_TBL_FACT_BALANCE_SNAPSHOT" label="fact_account_balance_snapshot" tableType="TABLE">
+      <columns label="snapshot_sk" talendType="id_Long" key="true" nullable="false"/>
+      <columns label="snapshot_date" talendType="id_Date" pattern="yyyy-MM-dd" nullable="false"/>
+      <columns label="account_id" talendType="id_String" length="20" nullable="false"/>
+      <columns label="customer_id" talendType="id_String" length="20" nullable="false"/>
+      <columns label="account_type" talendType="id_String" length="20" nullable="false"/>
+      <columns label="current_balance" talendType="id_BigDecimal" precision="18" scale="2" nullable="false"/>
+      <columns label="available_balance" talendType="id_BigDecimal" precision="18" scale="2" nullable="false"/>
+      <columns label="accrued_interest" talendType="id_BigDecimal" precision="18" scale="4" nullable="true"/>
+      <columns label="balance_tier" talendType="id_String" length="30" nullable="true"/>
+      <columns label="is_dormant" talendType="id_Boolean" nullable="true"/>
+      <columns label="branch_id" talendType="id_String" length="10" nullable="true"/>
+    </tables>
+    
+    <!-- Regulatory/Compliance Tables -->
+    <tables xmi:id="_TBL_FRAUD_ALERT_QUEUE" label="fraud_alert_queue" tableType="TABLE">
+      <columns label="alert_id" talendType="id_Long" key="true" nullable="false"/>
+      <columns label="customer_id" talendType="id_String" length="20" nullable="false"/>
+      <columns label="account_id" talendType="id_String" length="20" nullable="false"/>
+      <columns label="alert_type" talendType="id_String" length="50" nullable="false"/>
+      <columns label="alert_date" talendType="id_Date" pattern="yyyy-MM-dd HH:mm:ss" nullable="false"/>
+      <columns label="fraud_score" talendType="id_BigDecimal" precision="5" scale="4" nullable="true"/>
+      <columns label="alert_reason" talendType="id_String" length="1000" nullable="true"/>
+      <columns label="transaction_ids" talendType="id_String" length="4000" nullable="true"/>
+      <columns label="total_suspicious_amount" talendType="id_BigDecimal" precision="18" scale="2" nullable="true"/>
+      <columns label="investigation_status" talendType="id_String" length="30" nullable="false"/>
+      <columns label="sar_filed" talendType="id_Boolean" nullable="false"/>
+    </tables>
+    
+    <tables xmi:id="_TBL_CTR_QUEUE" label="ctr_reporting_queue" tableType="TABLE">
+      <columns label="ctr_id" talendType="id_Long" key="true" nullable="false"/>
+      <columns label="transaction_id" talendType="id_String" length="30" nullable="false"/>
+      <columns label="account_id" talendType="id_String" length="20" nullable="false"/>
+      <columns label="customer_id" talendType="id_String" length="20" nullable="false"/>
+      <columns label="transaction_amount" talendType="id_BigDecimal" precision="18" scale="2" nullable="false"/>
+      <columns label="transaction_date" talendType="id_Date" pattern="yyyy-MM-dd HH:mm:ss" nullable="false"/>
+      <columns label="ctr_flag_timestamp" talendType="id_Date" pattern="yyyy-MM-dd HH:mm:ss" nullable="false"/>
+      <columns label="filing_status" talendType="id_String" length="20" nullable="false"/>
+    </tables>
+  </TalendMetadata:DatabaseConnection>
+</xmi:XMI>

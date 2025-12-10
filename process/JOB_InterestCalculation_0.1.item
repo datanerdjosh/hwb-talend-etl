@@ -1,0 +1,227 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmi:XMI xmi:version="2.0" 
+    xmlns:xmi="http://www.omg.org/XMI" 
+    xmlns:TalendFile="http://www.talend.org/TalendFile"
+    xmlns:TalendProperties="http://www.talend.org/properties">
+  
+  <TalendFile:ProcessType xmi:id="_JOB_InterestCalculation" 
+      defaultContext="DEV"
+      jobType="Standard">
+    
+    <context xmi:id="_ctx_PROD" name="PROD" confirmationNeeded="true">
+      <contextParameter name="dwh_host" type="String" value="prod-dwh-postgres.internal"/>
+      <contextParameter name="core_banking_api" type="String" value="http://core-banking-api.internal:8080"/>
+      <contextParameter name="batch_date" type="Date" value=""/>
+      <contextParameter name="fed_funds_rate" type="double" value="5.25"/>
+      <contextParameter name="prime_rate" type="double" value="8.50"/>
+      <contextParameter name="day_count_convention" type="String" value="ACTUAL_365"/>
+      <contextParameter name="compound_frequency" type="String" value="DAILY"/>
+      <contextParameter name="accrual_precision" type="int" value="6"/>
+    </context>
+
+    <!-- Component: tPostgresqlInput - Get Accounts for Interest Calculation -->
+    <node xmi:id="_comp_tPostgresqlInput_Accounts" 
+          componentName="tPostgresqlInput" 
+          componentVersion="0.102"
+          posX="64" posY="64">
+      <elementParameter xmi:id="_ep_1" name="UNIQUE_NAME" field="TEXT" value="&quot;tPostgresqlInput_InterestEligibleAccounts&quot;"/>
+      <elementParameter xmi:id="_ep_2" name="QUERY" field="MEMO_SQL" 
+          value="&quot;SELECT &quot; +
+                 &quot;  bs.account_id, &quot; +
+                 &quot;  bs.customer_id, &quot; +
+                 &quot;  bs.account_type, &quot; +
+                 &quot;  bs.product_code, &quot; +
+                 &quot;  bs.currency_code, &quot; +
+                 &quot;  bs.current_balance, &quot; +
+                 &quot;  bs.ledger_balance, &quot; +
+                 &quot;  bs.accrued_interest as prior_accrued_interest, &quot; +
+                 &quot;  a.interest_rate, &quot; +
+                 &quot;  a.interest_rate_type, &quot; +
+                 &quot;  a.rate_index, &quot; +
+                 &quot;  a.rate_spread, &quot; +
+                 &quot;  a.rate_floor, &quot; +
+                 &quot;  a.rate_ceiling, &quot; +
+                 &quot;  a.compound_method, &quot; +
+                 &quot;  a.accrual_basis, &quot; +
+                 &quot;  a.last_interest_paid_date, &quot; +
+                 &quot;  a.interest_payment_frequency, &quot; +
+                 &quot;  a.minimum_balance_for_interest, &quot; +
+                 &quot;  a.tiered_interest_flag, &quot; +
+                 &quot;  p.tier_1_rate, &quot; +
+                 &quot;  p.tier_1_threshold, &quot; +
+                 &quot;  p.tier_2_rate, &quot; +
+                 &quot;  p.tier_2_threshold, &quot; +
+                 &quot;  p.tier_3_rate, &quot; +
+                 &quot;  p.promotional_rate, &quot; +
+                 &quot;  p.promotional_rate_end_date &quot; +
+                 &quot;FROM fact_account_balance_snapshot bs &quot; +
+                 &quot;JOIN dim_account a ON bs.account_id = a.account_id AND a.is_current = true &quot; +
+                 &quot;LEFT JOIN dim_product_rates p ON a.product_code = p.product_code AND p.effective_date &lt;= '&quot; + TalendDate.formatDate(&quot;yyyy-MM-dd&quot;, context.batch_date) + &quot;' &quot; +
+                 &quot;WHERE bs.snapshot_date = '&quot; + TalendDate.formatDate(&quot;yyyy-MM-dd&quot;, context.batch_date) + &quot;' &quot; +
+                 &quot;  AND bs.account_status = 'ACTIVE' &quot; +
+                 &quot;  AND a.interest_bearing = true &quot; +
+                 &quot;  AND bs.current_balance > 0 &quot; +
+                 &quot;ORDER BY bs.account_id&quot;"/>
+    </node>
+
+    <!-- Component: tJavaRow - Calculate Daily Interest -->
+    <node xmi:id="_comp_tJavaRow_Interest" 
+          componentName="tJavaRow" 
+          componentVersion="0.102"
+          posX="256" posY="64">
+      <elementParameter xmi:id="_ep_java_1" name="UNIQUE_NAME" field="TEXT" value="&quot;tJavaRow_InterestCalculation&quot;"/>
+      <elementParameter xmi:id="_ep_java_2" name="CODE" field="MEMO_JAVA" 
+          value="// Interest Calculation Engine
+                 java.math.BigDecimal balance = input_row.current_balance;
+                 java.math.BigDecimal rate = input_row.interest_rate;
+                 String rateType = input_row.interest_rate_type;
+                 String accrualBasis = input_row.accrual_basis != null ? input_row.accrual_basis : &quot;ACTUAL_365&quot;;
+                 
+                 // Handle variable rate accounts
+                 if (&quot;VARIABLE&quot;.equals(rateType) || &quot;FLOATING&quot;.equals(rateType)) {
+                     java.math.BigDecimal indexRate = java.math.BigDecimal.ZERO;
+                     if (&quot;FED_FUNDS&quot;.equals(input_row.rate_index)) {
+                         indexRate = new java.math.BigDecimal(context.fed_funds_rate);
+                     } else if (&quot;PRIME&quot;.equals(input_row.rate_index)) {
+                         indexRate = new java.math.BigDecimal(context.prime_rate);
+                     }
+                     rate = indexRate.add(input_row.rate_spread != null ? input_row.rate_spread : java.math.BigDecimal.ZERO);
+                     
+                     // Apply floor and ceiling
+                     if (input_row.rate_floor != null &amp;&amp; rate.compareTo(input_row.rate_floor) &lt; 0) {
+                         rate = input_row.rate_floor;
+                     }
+                     if (input_row.rate_ceiling != null &amp;&amp; rate.compareTo(input_row.rate_ceiling) > 0) {
+                         rate = input_row.rate_ceiling;
+                     }
+                 }
+                 
+                 // Check for promotional rate
+                 if (input_row.promotional_rate != null &amp;&amp; input_row.promotional_rate_end_date != null) {
+                     if (context.batch_date.compareTo(input_row.promotional_rate_end_date) &lt;= 0) {
+                         rate = input_row.promotional_rate;
+                     }
+                 }
+                 
+                 // Handle tiered interest
+                 java.math.BigDecimal calculatedInterest = java.math.BigDecimal.ZERO;
+                 if (&quot;Y&quot;.equals(input_row.tiered_interest_flag) &amp;&amp; input_row.tier_1_rate != null) {
+                     // Tier 1
+                     java.math.BigDecimal tier1Balance = balance.min(input_row.tier_1_threshold);
+                     calculatedInterest = calculatedInterest.add(
+                         InterestRoutines.calculateDailyInterest(tier1Balance, input_row.tier_1_rate, accrualBasis));
+                     
+                     // Tier 2
+                     if (balance.compareTo(input_row.tier_1_threshold) > 0 &amp;&amp; input_row.tier_2_rate != null) {
+                         java.math.BigDecimal tier2Balance = balance.subtract(input_row.tier_1_threshold)
+                             .min(input_row.tier_2_threshold.subtract(input_row.tier_1_threshold));
+                         calculatedInterest = calculatedInterest.add(
+                             InterestRoutines.calculateDailyInterest(tier2Balance, input_row.tier_2_rate, accrualBasis));
+                     }
+                     
+                     // Tier 3
+                     if (balance.compareTo(input_row.tier_2_threshold) > 0 &amp;&amp; input_row.tier_3_rate != null) {
+                         java.math.BigDecimal tier3Balance = balance.subtract(input_row.tier_2_threshold);
+                         calculatedInterest = calculatedInterest.add(
+                             InterestRoutines.calculateDailyInterest(tier3Balance, input_row.tier_3_rate, accrualBasis));
+                     }
+                 } else {
+                     // Simple interest calculation
+                     calculatedInterest = InterestRoutines.calculateDailyInterest(balance, rate, accrualBasis);
+                 }
+                 
+                 // Check minimum balance requirement
+                 if (input_row.minimum_balance_for_interest != null &amp;&amp; 
+                     balance.compareTo(input_row.minimum_balance_for_interest) &lt; 0) {
+                     calculatedInterest = java.math.BigDecimal.ZERO;
+                 }
+                 
+                 // Round to specified precision
+                 calculatedInterest = calculatedInterest.setScale(context.accrual_precision, java.math.RoundingMode.HALF_UP);
+                 
+                 // Output
+                 output_row.account_id = input_row.account_id;
+                 output_row.customer_id = input_row.customer_id;
+                 output_row.calculation_date = context.batch_date;
+                 output_row.balance_used = balance;
+                 output_row.rate_applied = rate;
+                 output_row.rate_type = rateType;
+                 output_row.accrual_basis = accrualBasis;
+                 output_row.daily_interest = calculatedInterest;
+                 output_row.prior_accrued = input_row.prior_accrued_interest != null ? input_row.prior_accrued_interest : java.math.BigDecimal.ZERO;
+                 output_row.new_accrued_total = output_row.prior_accrued.add(calculatedInterest);
+                 output_row.is_tiered = &quot;Y&quot;.equals(input_row.tiered_interest_flag);
+                 output_row.is_promotional = input_row.promotional_rate != null &amp;&amp; context.batch_date.compareTo(input_row.promotional_rate_end_date) &lt;= 0;
+                 output_row.etl_batch_id = &quot;INT_&quot; + TalendDate.formatDate(&quot;yyyyMMdd&quot;, context.batch_date);
+                 output_row.etl_load_timestamp = TalendDate.getCurrentDate();"/>
+    </node>
+
+    <!-- Component: tPostgresqlOutput - Insert Interest Accruals -->
+    <node xmi:id="_comp_tPostgresqlOutput_Accruals" 
+          componentName="tPostgresqlOutput" 
+          componentVersion="0.102"
+          posX="448" posY="64">
+      <elementParameter xmi:id="_ep_out_1" name="UNIQUE_NAME" field="TEXT" value="&quot;tPostgresqlOutput_InterestAccruals&quot;"/>
+      <elementParameter xmi:id="_ep_out_2" name="TABLE" field="TEXT" value="&quot;fact_interest_accrual&quot;"/>
+      <elementParameter xmi:id="_ep_out_3" name="DATA_ACTION" field="CLOSED_LIST" value="INSERT"/>
+    </node>
+
+    <!-- Component: tAggregateRow - Daily Interest Summary -->
+    <node xmi:id="_comp_tAggregateRow_Summary" 
+          componentName="tAggregateRow" 
+          componentVersion="0.102"
+          posX="608" posY="64">
+      <elementParameter xmi:id="_ep_agg_1" name="UNIQUE_NAME" field="TEXT" value="&quot;tAggregateRow_DailyInterestSummary&quot;"/>
+      <elementParameter xmi:id="_ep_agg_2" name="GROUP_BY" field="TABLE">
+        <elementParameter name="INPUT_COLUMN" value="calculation_date"/>
+        <elementParameter name="INPUT_COLUMN" value="rate_type"/>
+      </elementParameter>
+      <elementParameter xmi:id="_ep_agg_3" name="OPERATIONS" field="TABLE">
+        <elementParameter name="OUTPUT_COLUMN" value="total_interest_accrued"/>
+        <elementParameter name="FUNCTION" value="sum"/>
+        <elementParameter name="INPUT_COLUMN" value="daily_interest"/>
+        <elementParameter name="OUTPUT_COLUMN" value="account_count"/>
+        <elementParameter name="FUNCTION" value="count"/>
+        <elementParameter name="INPUT_COLUMN" value="account_id"/>
+        <elementParameter name="OUTPUT_COLUMN" value="total_balance"/>
+        <elementParameter name="FUNCTION" value="sum"/>
+        <elementParameter name="INPUT_COLUMN" value="balance_used"/>
+        <elementParameter name="OUTPUT_COLUMN" value="avg_rate"/>
+        <elementParameter name="FUNCTION" value="avg"/>
+        <elementParameter name="INPUT_COLUMN" value="rate_applied"/>
+      </elementParameter>
+    </node>
+
+    <!-- Component: tRESTClient - Post to Core Banking for GL -->
+    <node xmi:id="_comp_tRESTClient_GL" 
+          componentName="tRESTClient" 
+          componentVersion="0.102"
+          posX="768" posY="64">
+      <elementParameter xmi:id="_ep_rest_1" name="UNIQUE_NAME" field="TEXT" value="&quot;tRESTClient_PostToGL&quot;"/>
+      <elementParameter xmi:id="_ep_rest_2" name="URL" field="TEXT" value="context.core_banking_api + &quot;/gl/interest-accrual&quot;"/>
+      <elementParameter xmi:id="_ep_rest_3" name="HTTP_METHOD" field="CLOSED_LIST" value="POST"/>
+    </node>
+
+    <parameters>
+      <elementParameter xmi:id="_job_param_1" name="JOB_NAME" field="TEXT" value="JOB_InterestCalculation"/>
+      <elementParameter xmi:id="_job_param_2" name="PURPOSE" field="TEXT" value="Daily interest accrual calculation for all deposit accounts"/>
+      <elementParameter xmi:id="_job_param_3" name="DESCRIPTION" field="TEXT" 
+          value="This job calculates daily interest accruals for all interest-bearing deposit accounts. It supports fixed, variable, and tiered interest rate structures. Variable rates are calculated using Fed Funds or Prime index plus spread with floor/ceiling caps. Tiered rates apply different rates based on balance thresholds. Promotional rates are applied when within valid date range. Interest is calculated using configurable day count conventions (Actual/365, Actual/360, 30/360). Accrual precision is maintained to 6 decimal places. Results are posted to GL via Core Banking API for proper accounting treatment."/>
+      <elementParameter xmi:id="_job_param_4" name="AUTHOR" field="TEXT" value="treasury-operations"/>
+      <elementParameter xmi:id="_job_param_5" name="STATUS" field="TEXT" value="PROD"/>
+      <elementParameter xmi:id="_job_param_6" name="VERSION" field="TEXT" value="2.4"/>
+      <elementParameter xmi:id="_job_param_7" name="SCHEDULE" field="TEXT" value="Daily 11:30 PM EST (after JOB_AccountBalanceAggregation)"/>
+      <elementParameter xmi:id="_job_param_8" name="GL_ACCOUNTS" field="TEXT" value="Interest Expense: 5100-1010, Interest Payable: 2500-2020"/>
+      <routinesParameter xmi:id="_routine_1" name="InterestRoutines"/>
+      <routinesParameter xmi:id="_routine_2" name="BankingRoutines"/>
+    </parameters>
+  </TalendFile:ProcessType>
+  
+  <TalendProperties:Property xmi:id="_prop_InterestCalc"
+      id="_JOB_InterestCalculation"
+      label="JOB_InterestCalculation"
+      purpose="Daily interest accrual with tiered and variable rate support"
+      author="treasury-operations"
+      version="2.4"
+      statusCode="PROD"/>
+</xmi:XMI>

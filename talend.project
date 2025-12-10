@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmi:XMI xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:TalendProperties="http://www.talend.org/properties">
+  <TalendProperties:Project xmi:id="_project_BANKING_ETL" 
+      technicalLabel="BANKING_ETL" 
+      label="Banking ETL Jobs" 
+      description="Enterprise Banking Data Integration Project - Core Banking to Data Warehouse ETL Pipelines"
+      language="java"
+      productVersion="8.0.1"
+      author="data-engineering-team"
+      creationDate="2024-01-15T09:00:00.000-0500"
+      migrationTasks="">
+    <technicalStatus>PROD</technicalStatus>
+    <itemsRelations/>
+    <reference/>
+    <availableRefProject/>
+    <migrationTask/>
+    <spagoBiServer/>
+    <statAndLogsSettings>
+      <useProjectSetting>true</useProjectSetting>
+    </statAndLogsSettings>
+    <implicitContextSettings>
+      <useProjectSetting>true</useProjectSetting>
+    </implicitContextSettings>
+    <customComponentsSetting/>
+  </TalendProperties:Project>
+</xmi:XMI>

@@ -1,0 +1,296 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmi:XMI xmi:version="2.0" 
+    xmlns:xmi="http://www.omg.org/XMI" 
+    xmlns:TalendFile="http://www.talend.org/TalendFile"
+    xmlns:TalendProperties="http://www.talend.org/properties">
+  
+  <TalendFile:ProcessType xmi:id="_JOB_FraudDetectionScoring" 
+      defaultContext="DEV"
+      jobType="Standard">
+    
+    <context xmi:id="_ctx_DEV" name="DEV" confirmationNeeded="false">
+      <contextParameter xmi:id="_p1" name="dwh_host" type="String" value="dev-dwh-postgres.internal"/>
+      <contextParameter xmi:id="_p2" name="dwh_schema" type="String" value="banking_dwh_dev"/>
+      <contextParameter xmi:id="_p3" name="fraud_model_endpoint" type="String" value="http://dev-ml-api.internal:8080/fraud/score"/>
+      <contextParameter xmi:id="_p4" name="fraud_score_threshold" type="double" value="0.75"/>
+      <contextParameter xmi:id="_p5" name="velocity_window_hours" type="int" value="24"/>
+      <contextParameter xmi:id="_p6" name="velocity_count_threshold" type="int" value="10"/>
+      <contextParameter xmi:id="_p7" name="geo_velocity_km_threshold" type="int" value="500"/>
+      <contextParameter xmi:id="_p8" name="batch_date" type="Date" value=""/>
+      <contextParameter xmi:id="_p9" name="alert_email" type="String" value="fraud-alerts-dev@bank.internal"/>
+    </context>
+    
+    <context xmi:id="_ctx_PROD" name="PROD" confirmationNeeded="true">
+      <contextParameter xmi:id="_pp1" name="dwh_host" type="String" value="prod-dwh-postgres.internal"/>
+      <contextParameter xmi:id="_pp2" name="dwh_schema" type="String" value="banking_dwh"/>
+      <contextParameter xmi:id="_pp3" name="fraud_model_endpoint" type="String" value="http://prod-ml-api.internal:8080/fraud/score"/>
+      <contextParameter xmi:id="_pp4" name="fraud_score_threshold" type="double" value="0.80"/>
+      <contextParameter xmi:id="_pp5" name="velocity_window_hours" type="int" value="24"/>
+      <contextParameter xmi:id="_pp6" name="velocity_count_threshold" type="int" value="15"/>
+      <contextParameter xmi:id="_pp7" name="geo_velocity_km_threshold" type="int" value="800"/>
+      <contextParameter xmi:id="_pp8" name="batch_date" type="Date" value=""/>
+      <contextParameter xmi:id="_pp9" name="alert_email" type="String" value="fraud-alerts@bank.internal"/>
+    </context>
+
+    <!-- Component: tPostgresqlInput - Get Recent Transactions for Scoring -->
+    <node xmi:id="_comp_tPostgresqlInput_Txns" 
+          componentName="tPostgresqlInput" 
+          componentVersion="0.102"
+          posX="64" posY="64">
+      <elementParameter xmi:id="_ep_1" name="UNIQUE_NAME" field="TEXT" value="&quot;tPostgresqlInput_RecentTransactions&quot;"/>
+      <elementParameter xmi:id="_ep_2" name="QUERY" field="MEMO_SQL" 
+          value="&quot;SELECT &quot; +
+                 &quot;  t.transaction_sk, &quot; +
+                 &quot;  t.transaction_id, &quot; +
+                 &quot;  t.account_id, &quot; +
+                 &quot;  t.customer_id, &quot; +
+                 &quot;  t.transaction_date, &quot; +
+                 &quot;  t.transaction_type, &quot; +
+                 &quot;  t.amount, &quot; +
+                 &quot;  t.amount_usd, &quot; +
+                 &quot;  t.currency_code, &quot; +
+                 &quot;  t.merchant_name, &quot; +
+                 &quot;  t.mcc, &quot; +
+                 &quot;  t.mcc_category, &quot; +
+                 &quot;  t.channel, &quot; +
+                 &quot;  t.country_code, &quot; +
+                 &quot;  t.is_international, &quot; +
+                 &quot;  t.hour_of_day, &quot; +
+                 &quot;  t.is_weekend, &quot; +
+                 &quot;  c.risk_rating as customer_risk_rating, &quot; +
+                 &quot;  c.kyc_status, &quot; +
+                 &quot;  c.pep_flag, &quot; +
+                 &quot;  a.account_type, &quot; +
+                 &quot;  a.days_since_opening, &quot; +
+                 &quot;  a.avg_monthly_balance &quot; +
+                 &quot;FROM fact_transactions t &quot; +
+                 &quot;JOIN dim_customer c ON t.customer_id = c.customer_id AND c.is_current = true &quot; +
+                 &quot;JOIN dim_account a ON t.account_id = a.account_id AND a.is_current = true &quot; +
+                 &quot;WHERE t.transaction_date >= NOW() - INTERVAL '&quot; + context.velocity_window_hours + &quot; hours' &quot; +
+                 &quot;  AND t.fraud_score IS NULL &quot; +
+                 &quot;ORDER BY t.transaction_date&quot;"/>
+      <metadata xmi:id="_meta_txns" name="recent_transactions" connector="FLOW">
+        <column xmi:id="_c1" name="transaction_sk" type="id_Long" nullable="false" key="true"/>
+        <column xmi:id="_c2" name="transaction_id" type="id_String" length="30" nullable="false"/>
+        <column xmi:id="_c3" name="account_id" type="id_String" length="20" nullable="false"/>
+        <column xmi:id="_c4" name="customer_id" type="id_String" length="20" nullable="false"/>
+        <column xmi:id="_c5" name="transaction_date" type="id_Date" pattern="yyyy-MM-dd HH:mm:ss" nullable="false"/>
+        <column xmi:id="_c6" name="transaction_type" type="id_String" length="30" nullable="false"/>
+        <column xmi:id="_c7" name="amount" type="id_BigDecimal" precision="18" scale="2" nullable="false"/>
+        <column xmi:id="_c8" name="amount_usd" type="id_BigDecimal" precision="18" scale="2" nullable="false"/>
+        <column xmi:id="_c9" name="currency_code" type="id_String" length="3" nullable="false"/>
+        <column xmi:id="_c10" name="merchant_name" type="id_String" length="200" nullable="true"/>
+        <column xmi:id="_c11" name="mcc" type="id_String" length="4" nullable="true"/>
+        <column xmi:id="_c12" name="mcc_category" type="id_String" length="50" nullable="true"/>
+        <column xmi:id="_c13" name="channel" type="id_String" length="20" nullable="true"/>
+        <column xmi:id="_c14" name="country_code" type="id_String" length="3" nullable="true"/>
+        <column xmi:id="_c15" name="is_international" type="id_Boolean" nullable="false"/>
+        <column xmi:id="_c16" name="hour_of_day" type="id_Integer" nullable="false"/>
+        <column xmi:id="_c17" name="is_weekend" type="id_Boolean" nullable="false"/>
+        <column xmi:id="_c18" name="customer_risk_rating" type="id_String" length="10" nullable="true"/>
+        <column xmi:id="_c19" name="kyc_status" type="id_String" length="20" nullable="false"/>
+        <column xmi:id="_c20" name="pep_flag" type="id_String" length="1" nullable="true"/>
+        <column xmi:id="_c21" name="account_type" type="id_String" length="20" nullable="false"/>
+        <column xmi:id="_c22" name="days_since_opening" type="id_Integer" nullable="true"/>
+        <column xmi:id="_c23" name="avg_monthly_balance" type="id_BigDecimal" precision="18" scale="2" nullable="true"/>
+      </metadata>
+    </node>
+
+    <!-- Component: tJavaRow - Calculate Velocity Features -->
+    <node xmi:id="_comp_tJavaRow_Velocity" 
+          componentName="tJavaRow" 
+          componentVersion="0.102"
+          posX="224" posY="64">
+      <elementParameter xmi:id="_ep_java_1" name="UNIQUE_NAME" field="TEXT" value="&quot;tJavaRow_VelocityFeatures&quot;"/>
+      <elementParameter xmi:id="_ep_java_2" name="CODE" field="MEMO_JAVA" 
+          value="// Calculate velocity features for fraud detection
+                 String custKey = input_row.customer_id;
+                 
+                 // Get customer's transaction history from globalMap cache
+                 java.util.List&lt;java.util.Map&lt;String,Object&gt;&gt; custHistory = 
+                     (java.util.List&lt;java.util.Map&lt;String,Object&gt;&gt;) globalMap.get(&quot;CUST_HISTORY_&quot; + custKey);
+                 
+                 if (custHistory == null) {
+                     custHistory = new java.util.ArrayList&lt;&gt;();
+                     globalMap.put(&quot;CUST_HISTORY_&quot; + custKey, custHistory);
+                 }
+                 
+                 // Calculate velocity metrics
+                 int txnCount24h = custHistory.size();
+                 double totalAmount24h = 0.0;
+                 int distinctCountries = 0;
+                 int distinctMerchants = 0;
+                 
+                 java.util.Set&lt;String&gt; countries = new java.util.HashSet&lt;&gt;();
+                 java.util.Set&lt;String&gt; merchants = new java.util.HashSet&lt;&gt;();
+                 
+                 for (java.util.Map&lt;String,Object&gt; h : custHistory) {
+                     totalAmount24h += ((java.math.BigDecimal)h.get(&quot;amount&quot;)).doubleValue();
+                     countries.add((String)h.get(&quot;country&quot;));
+                     merchants.add((String)h.get(&quot;merchant&quot;));
+                 }
+                 
+                 distinctCountries = countries.size();
+                 distinctMerchants = merchants.size();
+                 
+                 // Add current transaction to history
+                 java.util.Map&lt;String,Object&gt; currentTxn = new java.util.HashMap&lt;&gt;();
+                 currentTxn.put(&quot;amount&quot;, input_row.amount);
+                 currentTxn.put(&quot;country&quot;, input_row.country_code);
+                 currentTxn.put(&quot;merchant&quot;, input_row.merchant_name);
+                 custHistory.add(currentTxn);
+                 
+                 // Output with velocity features
+                 output_row.transaction_sk = input_row.transaction_sk;
+                 output_row.transaction_id = input_row.transaction_id;
+                 output_row.account_id = input_row.account_id;
+                 output_row.customer_id = input_row.customer_id;
+                 output_row.amount_usd = input_row.amount_usd;
+                 output_row.is_international = input_row.is_international;
+                 output_row.hour_of_day = input_row.hour_of_day;
+                 output_row.is_weekend = input_row.is_weekend;
+                 output_row.customer_risk_rating = input_row.customer_risk_rating;
+                 output_row.pep_flag = input_row.pep_flag;
+                 output_row.days_since_opening = input_row.days_since_opening;
+                 output_row.mcc_category = input_row.mcc_category;
+                 output_row.channel = input_row.channel;
+                 
+                 // Calculated velocity features
+                 output_row.txn_count_24h = txnCount24h;
+                 output_row.total_amount_24h = java.math.BigDecimal.valueOf(totalAmount24h);
+                 output_row.distinct_countries_24h = distinctCountries;
+                 output_row.distinct_merchants_24h = distinctMerchants;
+                 output_row.velocity_flag = txnCount24h > context.velocity_count_threshold;
+                 output_row.amount_to_avg_ratio = input_row.avg_monthly_balance != null &amp;&amp; input_row.avg_monthly_balance.doubleValue() > 0 
+                     ? input_row.amount_usd.divide(input_row.avg_monthly_balance, 4, java.math.RoundingMode.HALF_UP).doubleValue() 
+                     : 0.0;"/>
+    </node>
+
+    <!-- Component: tRESTClient - Call ML Fraud Scoring API -->
+    <node xmi:id="_comp_tRESTClient" 
+          componentName="tRESTClient" 
+          componentVersion="0.102"
+          posX="384" posY="64">
+      <elementParameter xmi:id="_ep_rest_1" name="UNIQUE_NAME" field="TEXT" value="&quot;tRESTClient_FraudModel&quot;"/>
+      <elementParameter xmi:id="_ep_rest_2" name="URL" field="TEXT" value="context.fraud_model_endpoint"/>
+      <elementParameter xmi:id="_ep_rest_3" name="HTTP_METHOD" field="CLOSED_LIST" value="POST"/>
+      <elementParameter xmi:id="_ep_rest_4" name="CONTENT_TYPE" field="CLOSED_LIST" value="application/json"/>
+      <elementParameter xmi:id="_ep_rest_5" name="REQUEST_BODY" field="TEXT" 
+          value="&quot;{&quot; +
+                 &quot;\&quot;transaction_id\&quot;: \&quot;&quot; + input.transaction_id + &quot;\&quot;,&quot; +
+                 &quot;\&quot;amount_usd\&quot;: &quot; + input.amount_usd + &quot;,&quot; +
+                 &quot;\&quot;is_international\&quot;: &quot; + input.is_international + &quot;,&quot; +
+                 &quot;\&quot;hour_of_day\&quot;: &quot; + input.hour_of_day + &quot;,&quot; +
+                 &quot;\&quot;is_weekend\&quot;: &quot; + input.is_weekend + &quot;,&quot; +
+                 &quot;\&quot;customer_risk\&quot;: \&quot;&quot; + input.customer_risk_rating + &quot;\&quot;,&quot; +
+                 &quot;\&quot;pep_flag\&quot;: \&quot;&quot; + input.pep_flag + &quot;\&quot;,&quot; +
+                 &quot;\&quot;account_age_days\&quot;: &quot; + input.days_since_opening + &quot;,&quot; +
+                 &quot;\&quot;mcc_category\&quot;: \&quot;&quot; + input.mcc_category + &quot;\&quot;,&quot; +
+                 &quot;\&quot;channel\&quot;: \&quot;&quot; + input.channel + &quot;\&quot;,&quot; +
+                 &quot;\&quot;txn_count_24h\&quot;: &quot; + input.txn_count_24h + &quot;,&quot; +
+                 &quot;\&quot;total_amount_24h\&quot;: &quot; + input.total_amount_24h + &quot;,&quot; +
+                 &quot;\&quot;distinct_countries_24h\&quot;: &quot; + input.distinct_countries_24h + &quot;,&quot; +
+                 &quot;\&quot;velocity_flag\&quot;: &quot; + input.velocity_flag + &quot;,&quot; +
+                 &quot;\&quot;amount_to_avg_ratio\&quot;: &quot; + input.amount_to_avg_ratio +
+                 &quot;}&quot;"/>
+      <elementParameter xmi:id="_ep_rest_6" name="TIMEOUT" field="TEXT" value="30000"/>
+    </node>
+
+    <!-- Component: tExtractJSONFields - Parse Fraud Score Response -->
+    <node xmi:id="_comp_tExtractJSON" 
+          componentName="tExtractJSONFields" 
+          componentVersion="0.102"
+          posX="544" posY="64">
+      <elementParameter xmi:id="_ep_json_1" name="UNIQUE_NAME" field="TEXT" value="&quot;tExtractJSONFields_FraudScore&quot;"/>
+      <elementParameter xmi:id="_ep_json_2" name="JSON_FIELD" field="TEXT" value="response_body"/>
+      <elementParameter xmi:id="_ep_json_3" name="MAPPING" field="TABLE">
+        <elementParameter name="SCHEMA_COLUMN" value="fraud_score"/>
+        <elementParameter name="JSON_PATH" value="&quot;$.fraud_score&quot;"/>
+        <elementParameter name="SCHEMA_COLUMN" value="fraud_reason_codes"/>
+        <elementParameter name="JSON_PATH" value="&quot;$.reason_codes&quot;"/>
+        <elementParameter name="SCHEMA_COLUMN" value="model_version"/>
+        <elementParameter name="JSON_PATH" value="&quot;$.model_version&quot;"/>
+        <elementParameter name="SCHEMA_COLUMN" value="confidence"/>
+        <elementParameter name="JSON_PATH" value="&quot;$.confidence&quot;"/>
+      </elementParameter>
+    </node>
+
+    <!-- Component: tFilterRow - Identify High Risk Transactions -->
+    <node xmi:id="_comp_tFilterRow" 
+          componentName="tFilterRow" 
+          componentVersion="0.102"
+          posX="704" posY="64">
+      <elementParameter xmi:id="_ep_filter_1" name="UNIQUE_NAME" field="TEXT" value="&quot;tFilterRow_HighRisk&quot;"/>
+      <elementParameter xmi:id="_ep_filter_2" name="CONDITIONS" field="TABLE">
+        <elementParameter name="INPUT_COLUMN" value="fraud_score"/>
+        <elementParameter name="FUNCTION" value=""/>
+        <elementParameter name="OPERATOR" value="&gt;="/>
+        <elementParameter name="RVALUE" value="context.fraud_score_threshold"/>
+      </elementParameter>
+      <elementParameter xmi:id="_ep_filter_3" name="LOGICAL_OP" field="CLOSED_LIST" value="||"/>
+    </node>
+
+    <!-- Component: tPostgresqlOutput - Update Fraud Scores -->
+    <node xmi:id="_comp_tPostgresqlOutput_Scores" 
+          componentName="tPostgresqlOutput" 
+          componentVersion="0.102"
+          posX="864" posY="64">
+      <elementParameter xmi:id="_ep_out_1" name="UNIQUE_NAME" field="TEXT" value="&quot;tPostgresqlOutput_FraudScores&quot;"/>
+      <elementParameter xmi:id="_ep_out_2" name="TABLE" field="TEXT" value="&quot;fact_transactions&quot;"/>
+      <elementParameter xmi:id="_ep_out_3" name="DATA_ACTION" field="CLOSED_LIST" value="UPDATE"/>
+      <elementParameter xmi:id="_ep_out_4" name="UPDATE_KEY" field="TEXT" value="transaction_sk"/>
+    </node>
+
+    <!-- Component: tPostgresqlOutput - Insert Fraud Alerts -->
+    <node xmi:id="_comp_tPostgresqlOutput_Alerts" 
+          componentName="tPostgresqlOutput" 
+          componentVersion="0.102"
+          posX="864" posY="160">
+      <elementParameter xmi:id="_ep_alert_1" name="UNIQUE_NAME" field="TEXT" value="&quot;tPostgresqlOutput_FraudAlerts&quot;"/>
+      <elementParameter xmi:id="_ep_alert_2" name="TABLE" field="TEXT" value="&quot;fraud_alert_queue&quot;"/>
+      <elementParameter xmi:id="_ep_alert_3" name="DATA_ACTION" field="CLOSED_LIST" value="INSERT"/>
+    </node>
+
+    <!-- Component: tSendMail - Alert Fraud Team -->
+    <node xmi:id="_comp_tSendMail" 
+          componentName="tSendMail" 
+          componentVersion="0.102"
+          posX="1024" posY="160">
+      <elementParameter xmi:id="_ep_mail_1" name="UNIQUE_NAME" field="TEXT" value="&quot;tSendMail_FraudAlert&quot;"/>
+      <elementParameter xmi:id="_ep_mail_2" name="TO" field="TEXT" value="context.alert_email"/>
+      <elementParameter xmi:id="_ep_mail_3" name="SUBJECT" field="TEXT" 
+          value="&quot;[FRAUD ALERT] High Risk Transaction Detected - Score: &quot; + input.fraud_score"/>
+      <elementParameter xmi:id="_ep_mail_4" name="MESSAGE" field="MEMO" 
+          value="&quot;Transaction ID: &quot; + input.transaction_id + &quot;\n&quot; +
+                 &quot;Customer ID: &quot; + input.customer_id + &quot;\n&quot; +
+                 &quot;Amount: $&quot; + input.amount_usd + &quot;\n&quot; +
+                 &quot;Fraud Score: &quot; + input.fraud_score + &quot;\n&quot; +
+                 &quot;Reason Codes: &quot; + input.fraud_reason_codes + &quot;\n&quot; +
+                 &quot;Confidence: &quot; + input.confidence + &quot;\n\n&quot; +
+                 &quot;Please review immediately in the Fraud Management System.&quot;"/>
+    </node>
+
+    <parameters>
+      <elementParameter xmi:id="_job_param_1" name="JOB_NAME" field="TEXT" value="JOB_FraudDetectionScoring"/>
+      <elementParameter xmi:id="_job_param_2" name="PURPOSE" field="TEXT" value="Score transactions for fraud risk using ML model"/>
+      <elementParameter xmi:id="_job_param_3" name="DESCRIPTION" field="TEXT" 
+          value="This job processes unscored transactions through the fraud detection pipeline. It calculates velocity features (transaction count, amounts, geographic spread over 24 hours), enriches with customer/account risk factors, and calls the ML fraud scoring API. High-risk transactions (score >= threshold) are flagged in the fact table, added to the fraud alert queue, and trigger email notifications to the fraud investigation team. Model uses gradient boosting with 15 features achieving 94% AUC on holdout set."/>
+      <elementParameter xmi:id="_job_param_4" name="AUTHOR" field="TEXT" value="fraud-analytics-team"/>
+      <elementParameter xmi:id="_job_param_5" name="STATUS" field="TEXT" value="PROD"/>
+      <elementParameter xmi:id="_job_param_6" name="VERSION" field="TEXT" value="3.2"/>
+      <elementParameter xmi:id="_job_param_7" name="SCHEDULE" field="TEXT" value="Every 15 minutes"/>
+      <elementParameter xmi:id="_job_param_8" name="ML_MODEL_VERSION" field="TEXT" value="fraud_gbm_v2.3.1"/>
+      <routinesParameter xmi:id="_routine_1" name="FraudDetectionRoutines"/>
+      <routinesParameter xmi:id="_routine_2" name="BankingRoutines"/>
+    </parameters>
+  </TalendFile:ProcessType>
+  
+  <TalendProperties:Property xmi:id="_prop_FraudDetection"
+      id="_JOB_FraudDetectionScoring"
+      label="JOB_FraudDetectionScoring"
+      purpose="Real-time fraud scoring with ML model integration"
+      description="Velocity-based fraud detection with gradient boosting model"
+      author="fraud-analytics-team"
+      version="3.2"
+      statusCode="PROD"/>
+</xmi:XMI>

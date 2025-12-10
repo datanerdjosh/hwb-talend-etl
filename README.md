@@ -280,3 +280,5 @@ Jobs are scheduled via TAC with the following execution plan:
 - **Compliance Team:** compliance@bank.internal
 - **Treasury Operations:** treasury-ops@bank.internal
 - **On-Call:** etl-oncall@bank.internal
+
+## Last Updated: Wed Dec 10 15:05:41 EST 2025

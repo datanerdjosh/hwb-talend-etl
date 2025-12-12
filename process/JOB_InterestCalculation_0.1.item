@@ -60,7 +60,7 @@
                  &quot;WHERE bs.snapshot_date = '&quot; + TalendDate.formatDate(&quot;yyyy-MM-dd&quot;, context.batch_date) + &quot;' &quot; +
                  &quot;  AND bs.account_status = 'ACTIVE' &quot; +
                  &quot;  AND a.interest_bearing = true &quot; +
-                 &quot;  AND bs.current_balance > 0 &quot; +
+                 &quot;  AND bs.current_balance > 1000 &quot; +
                  &quot;ORDER BY bs.account_id&quot;"/>
     </node>
 
